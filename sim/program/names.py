@@ -55,3 +55,9 @@ def description(addr: str) -> str:
     if addr == PARAM_INIT_MARK:
         return "12345 = parameter defaults loaded"
     return _BY_ADDR[addr].description
+
+
+def program_st(program) -> str:
+    from sim.ladder.export_st import to_st
+    from sim.program.params import is_retentive
+    return to_st(program, st_name, description, is_retentive)
