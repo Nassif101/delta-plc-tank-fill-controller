@@ -56,10 +56,10 @@ class Plc:
         for a, v in self._inputs.items():
             self._bits[a] = v
         t = self._ticks
-        self._bits["M8000"] = True
-        self._bits["M8002"] = t == 0
-        self._bits["M8013"] = (t % 10) < 5
-        self._bits["M8014"] = (t % 600) < 300
+        self._bits["M1000"] = True
+        self._bits["M1002"] = t == 0
+        self._bits["M1013"] = (t % 10) < 5
+        self._bits["M1014"] = (t % 600) < 300
         for i, r in enumerate(self.program):
             counter = [0]
             power = self._eval(r.cond, i, counter)

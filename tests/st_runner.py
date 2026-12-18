@@ -187,7 +187,7 @@ class StPlc:
         self.scans += 1
 
     def bit(self, addr: str) -> bool:
-        if addr == "M8000":
+        if addr == "M1000":
             return True
         val = self.v[self.addr_to_name[addr]]
         return val.Q if addr.startswith("T") else bool(val)
@@ -236,7 +236,7 @@ class DualPlc:
         self.ladder.scan()
         self.st.scan()
         for addr, name in self.st.addr_to_name.items():
-            if addr in ("M8002", "M8013", "M8014"):
+            if addr in ("M1002", "M1013", "M1014"):
                 continue  # system bits: FirstScan is cleared at the end of the ST scan by design
             if addr[0] == "D":
                 a, b = self.ladder.word(addr), self.st.word(addr)

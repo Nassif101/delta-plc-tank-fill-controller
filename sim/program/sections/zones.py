@@ -9,7 +9,7 @@ from sim.program.params import param_addr
 from sim.program.sections.faults import fault_latch_rungs
 from sim.program.states import CLOSING, FILLING, IDLE, OPENING, PROVING, ZONE_FAULT, K
 
-NEVER = NC("M8000")
+NEVER = NC("M1000")
 
 
 @dataclass(frozen=True)
@@ -85,11 +85,11 @@ def tank_request_rungs(z: ZoneSpec) -> list[Rung]:
         rung(NC(z.float_in), Tmr(A.T_FLOAT_OFF[n], D_FLOAT_DEBOUNCE), comment=f"{n}: float off debounce"),
         rung(NO(A.T_FLOAT_ON[n]), Set(db), comment=f"{n}: float calls"),
         rung(NO(A.T_FLOAT_OFF[n]), Rst(db), comment=f"{n}: float satisfied"),
-        rung(all_(NO(db), NC(req), Rise("M8014")), Inc(refill), comment=f"{n}: count refill minutes"),
+        rung(all_(NO(db), NC(req), Rise("M1014")), Inc(refill), comment=f"{n}: count refill minutes"),
         rung(NC(db), Mov(K(0), refill), comment=f"{n}: refill count reset"),
         rung(all_(NO(db), any_(Cmp(">=", refill, z.refill_param), NO(A.M_PUMP_ON))), Set(req),
              comment=f"{n}: request after refill delay, or at once if the pump already runs"),
-        rung(all_(NC(db), NO(req), Rise("M8014")), Inc(over), comment=f"{n}: count overrun minutes"),
+        rung(all_(NC(db), NO(req), Rise("M1014")), Inc(over), comment=f"{n}: count overrun minutes"),
         rung(NO(db), Mov(K(0), over), comment=f"{n}: overrun count reset"),
         rung(all_(NC(db), Cmp(">=", over, z.overrun_param)), Rst(req), comment=f"{n}: request ends after overrun"),
     ]
@@ -101,7 +101,7 @@ def zone_fault_codes(z: ZoneSpec) -> list[int]:
 
 def has_pipe_switch(z: ZoneSpec) -> Cond:
     if z.flow_installed_param is None:
-        return NO("M8000")
+        return NO("M1000")
     return Cmp("=", z.flow_installed_param, K(1))
 
 
@@ -120,7 +120,7 @@ def zone_fault_rungs(z: ZoneSpec) -> list[Rung]:
     if z.timeout_param is not None:
         fill_min = A.D_FILL_MIN[n]
         rungs += [
-            rung(all_(state_is(z, FILLING), Rise("M8014")), Inc(fill_min), comment=f"{n}: count fill minutes"),
+            rung(all_(state_is(z, FILLING), Rise("M1014")), Inc(fill_min), comment=f"{n}: count fill minutes"),
             rung(Cmp("<>", z.state_d, K(FILLING)), Mov(K(0), fill_min), comment=f"{n}: fill minutes reset"),
             *fault_latch_rungs(z.timeout_fault_code,
                                all_(state_is(z, FILLING), Cmp(">=", fill_min, z.timeout_param)), NEVER),

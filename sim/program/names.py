@@ -5,10 +5,10 @@ from __future__ import annotations
 from sim.program.addresses import ADDRESSES
 from sim.program.params import PARAM_INIT_MARK, PARAMS
 
-SPECIAL_ST = {"M8000": "TRUE", "M8002": "FirstScan", "M8013": "Clock1s", "M8014": "Clock1min"}
+SPECIAL_ST = {"M1000": "TRUE", "M1002": "FirstScan", "M1013": "Clock1s", "M1014": "Clock1min"}
 # internal bits whose plain name would collide with a physical output
 OVERRIDE_ST = {"M22": "BuzzerRequest"}
-SPECIAL_SHORT = {"M8000": "ALWAYS", "M8002": "FIRST_SCAN", "M8013": "CLOCK_1S", "M8014": "CLOCK_1MIN"}
+SPECIAL_SHORT = {"M1000": "ALWAYS", "M1002": "FIRST_SCAN", "M1013": "CLOCK_1S", "M1014": "CLOCK_1MIN"}
 
 _BY_ADDR = {a.addr: a for a in ADDRESSES}
 _PARAM_BY_ADDR = {p.addr: p for p in PARAMS}

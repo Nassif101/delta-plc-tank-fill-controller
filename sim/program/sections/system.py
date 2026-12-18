@@ -9,7 +9,7 @@ from sim.program.states import K
 
 def system_rungs() -> list[Rung]:
     rungs = [
-        rung(all_(NO("M8002"), Cmp("<>", PARAM_INIT_MARK, K(PARAM_INIT_VALUE))),
+        rung(all_(NO("M1002"), Cmp("<>", PARAM_INIT_MARK, K(PARAM_INIT_VALUE))),
              *[Mov(K(p.default), p.addr) for p in PARAMS],
              Mov(K(PARAM_INIT_VALUE), PARAM_INIT_MARK),
              comment="first power-up: load parameter defaults"),

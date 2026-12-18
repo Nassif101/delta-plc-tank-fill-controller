@@ -45,7 +45,7 @@ def fault_alarm_rungs() -> list[Rung]:
                           comment=f"fault code {code} (lower codes overwrite)"))
     rungs += [
         rung(NC(A.T_BLINK), Tmr(A.T_BLINK, K(40)), comment="slow blink timer, 4 s period"),
-        rung(any_(all_(NO(A.M_ANY_FAULT), NO(A.M_UNACK), NO("M8013")),
+        rung(any_(all_(NO(A.M_ANY_FAULT), NO(A.M_UNACK), NO("M1013")),
                   all_(NO(A.M_ANY_FAULT), NC(A.M_UNACK)),
                   all_(NC(A.M_ANY_FAULT), NO(A.M_INFO_DRY_WAIT), Cmp("<", A.T_BLINK, K(20)))),
              Out(A.M_LIGHT), comment="fault light: fast flash unacked, steady acked, slow blink info 20"),

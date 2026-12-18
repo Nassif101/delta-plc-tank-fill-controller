@@ -16,7 +16,7 @@ def pool_rungs() -> list[Rung]:
              comment="pool: button pressed (AUTO only)"),
         rung(all_(NO(A.M_POOL_PRESS), NO(REQ)), Out(A.M_POOL_PRESS_OFF), comment="pool: press while running"),
         rung(all_(NO(A.M_POOL_PRESS), NC(REQ)), Set(REQ), comment="pool: start request"),
-        rung(all_(Cmp("=", A.STATE_POOL, K(FILLING)), Rise("M8014")), Inc(MINUTES), comment="pool: count run minutes"),
+        rung(all_(Cmp("=", A.STATE_POOL, K(FILLING)), Rise("M1014")), Inc(MINUTES), comment="pool: count run minutes"),
         rung(NC(REQ), Mov(K(0), MINUTES), comment="pool: run minutes reset"),
         rung(any_(NO(A.M_POOL_PRESS_OFF),
                   Cmp(">=", MINUTES, param_addr("pool_max_run")),

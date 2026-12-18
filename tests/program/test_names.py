@@ -36,7 +36,7 @@ def test_all_table_names_unique():
 
 
 def test_names_unique_and_valid():
-    addrs = sorted(used_addresses() - {"M8000"})
+    addrs = sorted(used_addresses() - {"M1000"})
     names = [st_name(a) for a in addrs]
     assert len(set(names)) == len(names)
     for n in names:
@@ -49,8 +49,8 @@ def test_name_examples():
     assert st_name("D103") == "StatePump"
     assert st_name("T0") == "tmMains"
     assert st_name("D507") == "ParMainsStable"
-    assert st_name("M8002") == "FirstScan"
-    assert st_name("M8014") == "Clock1min"
+    assert st_name("M1002") == "FirstScan"
+    assert st_name("M1014") == "Clock1min"
     assert short_name("M100") == "REQ_IRR"
     assert short_name("D513") == "REFILL_DELAY_IRR"
     assert short_name("K5") == ""

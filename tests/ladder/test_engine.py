@@ -159,22 +159,22 @@ def test_math_wraps_16bit():
 
 def test_specials():
     plc = make()
-    m8002, m8013, m8014 = [], [], []
+    m1002, m1013, m1014 = [], [], []
     for _ in range(1200):
         plc.scan()
-        assert plc.bit("M8000") is True
-        m8002.append(plc.bit("M8002"))
-        m8013.append(plc.bit("M8013"))
-        m8014.append(plc.bit("M8014"))
-    assert m8002[0] is True and not any(m8002[1:])
-    assert m8013[:10] == [True] * 5 + [False] * 5
-    assert m8013[10:20] == m8013[:10]
-    assert m8014[:600] == [True] * 300 + [False] * 300
-    rises = [i for i in range(1, 1200) if m8014[i] and not m8014[i - 1]]
+        assert plc.bit("M1000") is True
+        m1002.append(plc.bit("M1002"))
+        m1013.append(plc.bit("M1013"))
+        m1014.append(plc.bit("M1014"))
+    assert m1002[0] is True and not any(m1002[1:])
+    assert m1013[:10] == [True] * 5 + [False] * 5
+    assert m1013[10:20] == m1013[:10]
+    assert m1014[:600] == [True] * 300 + [False] * 300
+    rises = [i for i in range(1, 1200) if m1014[i] and not m1014[i - 1]]
     assert rises == [600]
     plc.power_cycle()
     plc.scan()
-    assert plc.bit("M8002") is True
+    assert plc.bit("M1002") is True
 
 
 def test_power_cycle_retentive():

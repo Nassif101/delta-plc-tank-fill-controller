@@ -12,7 +12,7 @@ element and its name below. Parallel branches join at `+`.
 ### Rung 1 — first power-up: load parameter defaults
 
 ```text
-|    M8002                                                     D500        |
+|    M1002                                                     D500        |
 |-----| |-------[<> D549 K12345]-------------+------------[MOV K30 D500]---|
 |  FIRST_SCAN   PARAM_INIT_MARK              |            FLOAT_DEBOUNCE   |
 |                                            |                 D501        |
@@ -95,7 +95,7 @@ element and its name below. Parallel branches join at `+`.
 |                                                       PARAM_INIT_MARK    |
 ```
 
-`M8002 AND [D549 <> K12345]`
+`M1002 AND [D549 <> K12345]`
 
 - → MOV K30 D500
 - → MOV K50 D501
@@ -126,7 +126,7 @@ element and its name below. Parallel branches join at `+`.
 - → MOV K12345 D549
 
 ```
-LD M8002
+LD M1002
 AND<> D549 K12345
 MOV K30 D500
 MOV K50 D501
@@ -1034,18 +1034,18 @@ SET M120
 ### Rung 46 — pool: count run minutes
 
 ```text
-|                   M8014                                       D128       |
+|                   M1014                                       D128       |
 |---[= D102 K3]------|P|-------------------------------------[INC D128]----|
 |   STATE_POOL    CLOCK_1MIN                                FILL_MIN_POOL  |
 ```
 
-`[D102 = K3] AND ↑M8014`
+`[D102 = K3] AND ↑M1014`
 
 - → INC D128
 
 ```
 LD= D102 K3
-ANDP M8014
+ANDP M1014
 INC D128
 ```
 
@@ -1274,19 +1274,19 @@ RST M103
 ### Rung 56 — irr: count refill minutes
 
 ```text
-|      M103       M100      M8014                               D120       |
+|      M103       M100      M1014                               D120       |
 |------| |---------|/|-------|P|-----------------------------[INC D120]----|
 |  FLOAT_DB_IRR  REQ_IRR  CLOCK_1MIN                       REFILL_MIN_IRR  |
 ```
 
-`M103 AND NOT M100 AND ↑M8014`
+`M103 AND NOT M100 AND ↑M1014`
 
 - → INC D120
 
 ```
 LD M103
 ANI M100
-ANDP M8014
+ANDP M1014
 INC D120
 ```
 
@@ -1333,19 +1333,19 @@ SET M100
 ### Rung 59 — irr: count overrun minutes
 
 ```text
-|      M103       M100      M8014                              D123        |
+|      M103       M100      M1014                              D123        |
 |------|/|---------| |-------|P|----------------------------[INC D123]-----|
 |  FLOAT_DB_IRR  REQ_IRR  CLOCK_1MIN                      OVERRUN_MIN_IRR  |
 ```
 
-`NOT M103 AND M100 AND ↑M8014`
+`NOT M103 AND M100 AND ↑M1014`
 
 - → INC D123
 
 ```
 LDI M103
 AND M100
-ANDP M8014
+ANDP M1014
 INC D123
 ```
 
@@ -1455,19 +1455,19 @@ RST M113
 ### Rung 66 — home: count refill minutes
 
 ```text
-|      M113         M110      M8014                            D121        |
+|      M113         M110      M1014                            D121        |
 |-------| |---------|/|--------|P|--------------------------[INC D121]-----|
 |  FLOAT_DB_HOME  REQ_HOME  CLOCK_1MIN                    REFILL_MIN_HOME  |
 ```
 
-`M113 AND NOT M110 AND ↑M8014`
+`M113 AND NOT M110 AND ↑M1014`
 
 - → INC D121
 
 ```
 LD M113
 ANI M110
-ANDP M8014
+ANDP M1014
 INC D121
 ```
 
@@ -1514,19 +1514,19 @@ SET M110
 ### Rung 69 — home: count overrun minutes
 
 ```text
-|      M113         M110      M8014                            D124        |
+|      M113         M110      M1014                            D124        |
 |-------|/|---------| |--------|P|--------------------------[INC D124]-----|
 |  FLOAT_DB_HOME  REQ_HOME  CLOCK_1MIN                   OVERRUN_MIN_HOME  |
 ```
 
-`NOT M113 AND M110 AND ↑M8014`
+`NOT M113 AND M110 AND ↑M1014`
 
 - → INC D124
 
 ```
 LDI M113
 AND M110
-ANDP M8014
+ANDP M1014
 INC D124
 ```
 
@@ -1668,18 +1668,18 @@ RST M207
 ### Rung 77 — irr: count fill minutes
 
 ```text
-|                   M8014                                        D126      |
+|                   M1014                                        D126      |
 |---[= D100 K3]------|P|--------------------------------------[INC D126]---|
 |    STATE_IRR    CLOCK_1MIN                                 FILL_MIN_IRR  |
 ```
 
-`[D100 = K3] AND ↑M8014`
+`[D100 = K3] AND ↑M1014`
 
 - → INC D126
 
 ```
 LD= D100 K3
-ANDP M8014
+ANDP M1014
 INC D126
 ```
 
@@ -1721,17 +1721,17 @@ SET M209
 ### Rung 80 — fault 9: condition still present
 
 ```text
-|  M8000                                                       M249        |
+|  M1000                                                       M249        |
 |---|/|---------------------------------------------------------( )--------|
 |  ALWAYS                                                 FAULT_9_PRESENT  |
 ```
 
-`NOT M8000`
+`NOT M1000`
 
 - → OUT M249
 
 ```
-LDI M8000
+LDI M1000
 OUT M249
 ```
 
@@ -2109,18 +2109,18 @@ OUT M105
 ### Rung 98 — home: pipe flow must appear
 
 ```text
-|                 M8000      X4                           T23              |
+|                 M1000      X4                           T23              |
 |---[= D101 K2]----| |-------|/|---------------------[TMR T23 D503]--------|
 |   STATE_HOME    ALWAYS  FLOW_HOME            PIPE_PROVE_HOME FLOW_PROVE  |
 ```
 
-`[D101 = K2] AND M8000 AND NOT X4`
+`[D101 = K2] AND M1000 AND NOT X4`
 
 - → TMR T23 D503
 
 ```
 LD= D101 K2
-AND M8000
+AND M1000
 ANI X4
 TMR T23 D503
 ```
@@ -2128,18 +2128,18 @@ TMR T23 D503
 ### Rung 99 — home: pipe flow lost while water moves elsewhere
 
 ```text
-|                 M8000      X4          M160                   T24             |
+|                 M1000      X4          M160                   T24             |
 |---[= D101 K3]----| |-------|/|---------| |---------------[TMR T24 D504]-------|
 |   STATE_HOME    ALWAYS  FLOW_HOME  WATER_MOVING     PIPE_LOSS_HOME FLOW_LOSS  |
 ```
 
-`[D101 = K3] AND M8000 AND NOT X4 AND M160`
+`[D101 = K3] AND M1000 AND NOT X4 AND M160`
 
 - → TMR T24 D504
 
 ```
 LD= D101 K3
-AND M8000
+AND M1000
 ANI X4
 AND M160
 TMR T24 D504
@@ -2209,18 +2209,18 @@ RST M208
 ### Rung 103 — home: count fill minutes
 
 ```text
-|                   M8014                                       D127       |
+|                   M1014                                       D127       |
 |---[= D101 K3]------|P|-------------------------------------[INC D127]----|
 |   STATE_HOME    CLOCK_1MIN                                FILL_MIN_HOME  |
 ```
 
-`[D101 = K3] AND ↑M8014`
+`[D101 = K3] AND ↑M1014`
 
 - → INC D127
 
 ```
 LD= D101 K3
-ANDP M8014
+ANDP M1014
 INC D127
 ```
 
@@ -2262,17 +2262,17 @@ SET M210
 ### Rung 106 — fault 10: condition still present
 
 ```text
-|  M8000                                                       M250        |
+|  M1000                                                       M250        |
 |---|/|--------------------------------------------------------( )---------|
 |  ALWAYS                                                FAULT_10_PRESENT  |
 ```
 
-`NOT M8000`
+`NOT M1000`
 
 - → OUT M250
 
 ```
-LDI M8000
+LDI M1000
 OUT M250
 ```
 
@@ -3339,7 +3339,7 @@ OUT M150
 ### Rung 155 — power-up: no recent starts
 
 ```text
-|    M8002                                                     D130        |
+|    M1002                                                     D130        |
 |-----| |----------------------------------------------+--[MOV K60 D130]---|
 |  FIRST_SCAN                                          |   START_AGE_0     |
 |                                                      |       D131        |
@@ -3371,7 +3371,7 @@ OUT M150
 |                                                          START_AGE_9     |
 ```
 
-`M8002`
+`M1002`
 
 - → MOV K60 D130
 - → MOV K60 D131
@@ -3385,7 +3385,7 @@ OUT M150
 - → MOV K60 D139
 
 ```
-LD M8002
+LD M1002
 MOV K60 D130
 MOV K60 D131
 MOV K60 D132
@@ -3401,17 +3401,17 @@ MOV K60 D139
 ### Rung 156 — age start #1
 
 ```text
-|    M8014                                                       D130      |
+|    M1014                                                       D130      |
 |-----|P|-------[< D130 K60]----------------------------------[INC D130]---|
 |  CLOCK_1MIN   START_AGE_0                                  START_AGE_0   |
 ```
 
-`↑M8014 AND [D130 < K60]`
+`↑M1014 AND [D130 < K60]`
 
 - → INC D130
 
 ```
-LDP M8014
+LDP M1014
 AND< D130 K60
 INC D130
 ```
@@ -3419,17 +3419,17 @@ INC D130
 ### Rung 157 — age start #2
 
 ```text
-|    M8014                                                       D131      |
+|    M1014                                                       D131      |
 |-----|P|-------[< D131 K60]----------------------------------[INC D131]---|
 |  CLOCK_1MIN   START_AGE_1                                  START_AGE_1   |
 ```
 
-`↑M8014 AND [D131 < K60]`
+`↑M1014 AND [D131 < K60]`
 
 - → INC D131
 
 ```
-LDP M8014
+LDP M1014
 AND< D131 K60
 INC D131
 ```
@@ -3437,17 +3437,17 @@ INC D131
 ### Rung 158 — age start #3
 
 ```text
-|    M8014                                                       D132      |
+|    M1014                                                       D132      |
 |-----|P|-------[< D132 K60]----------------------------------[INC D132]---|
 |  CLOCK_1MIN   START_AGE_2                                  START_AGE_2   |
 ```
 
-`↑M8014 AND [D132 < K60]`
+`↑M1014 AND [D132 < K60]`
 
 - → INC D132
 
 ```
-LDP M8014
+LDP M1014
 AND< D132 K60
 INC D132
 ```
@@ -3455,17 +3455,17 @@ INC D132
 ### Rung 159 — age start #4
 
 ```text
-|    M8014                                                       D133      |
+|    M1014                                                       D133      |
 |-----|P|-------[< D133 K60]----------------------------------[INC D133]---|
 |  CLOCK_1MIN   START_AGE_3                                  START_AGE_3   |
 ```
 
-`↑M8014 AND [D133 < K60]`
+`↑M1014 AND [D133 < K60]`
 
 - → INC D133
 
 ```
-LDP M8014
+LDP M1014
 AND< D133 K60
 INC D133
 ```
@@ -3473,17 +3473,17 @@ INC D133
 ### Rung 160 — age start #5
 
 ```text
-|    M8014                                                       D134      |
+|    M1014                                                       D134      |
 |-----|P|-------[< D134 K60]----------------------------------[INC D134]---|
 |  CLOCK_1MIN   START_AGE_4                                  START_AGE_4   |
 ```
 
-`↑M8014 AND [D134 < K60]`
+`↑M1014 AND [D134 < K60]`
 
 - → INC D134
 
 ```
-LDP M8014
+LDP M1014
 AND< D134 K60
 INC D134
 ```
@@ -3491,17 +3491,17 @@ INC D134
 ### Rung 161 — age start #6
 
 ```text
-|    M8014                                                       D135      |
+|    M1014                                                       D135      |
 |-----|P|-------[< D135 K60]----------------------------------[INC D135]---|
 |  CLOCK_1MIN   START_AGE_5                                  START_AGE_5   |
 ```
 
-`↑M8014 AND [D135 < K60]`
+`↑M1014 AND [D135 < K60]`
 
 - → INC D135
 
 ```
-LDP M8014
+LDP M1014
 AND< D135 K60
 INC D135
 ```
@@ -3509,17 +3509,17 @@ INC D135
 ### Rung 162 — age start #7
 
 ```text
-|    M8014                                                       D136      |
+|    M1014                                                       D136      |
 |-----|P|-------[< D136 K60]----------------------------------[INC D136]---|
 |  CLOCK_1MIN   START_AGE_6                                  START_AGE_6   |
 ```
 
-`↑M8014 AND [D136 < K60]`
+`↑M1014 AND [D136 < K60]`
 
 - → INC D136
 
 ```
-LDP M8014
+LDP M1014
 AND< D136 K60
 INC D136
 ```
@@ -3527,17 +3527,17 @@ INC D136
 ### Rung 163 — age start #8
 
 ```text
-|    M8014                                                       D137      |
+|    M1014                                                       D137      |
 |-----|P|-------[< D137 K60]----------------------------------[INC D137]---|
 |  CLOCK_1MIN   START_AGE_7                                  START_AGE_7   |
 ```
 
-`↑M8014 AND [D137 < K60]`
+`↑M1014 AND [D137 < K60]`
 
 - → INC D137
 
 ```
-LDP M8014
+LDP M1014
 AND< D137 K60
 INC D137
 ```
@@ -3545,17 +3545,17 @@ INC D137
 ### Rung 164 — age start #9
 
 ```text
-|    M8014                                                       D138      |
+|    M1014                                                       D138      |
 |-----|P|-------[< D138 K60]----------------------------------[INC D138]---|
 |  CLOCK_1MIN   START_AGE_8                                  START_AGE_8   |
 ```
 
-`↑M8014 AND [D138 < K60]`
+`↑M1014 AND [D138 < K60]`
 
 - → INC D138
 
 ```
-LDP M8014
+LDP M1014
 AND< D138 K60
 INC D138
 ```
@@ -3563,17 +3563,17 @@ INC D138
 ### Rung 165 — age start #10
 
 ```text
-|    M8014                                                       D139      |
+|    M1014                                                       D139      |
 |-----|P|-------[< D139 K60]----------------------------------[INC D139]---|
 |  CLOCK_1MIN   START_AGE_9                                  START_AGE_9   |
 ```
 
-`↑M8014 AND [D139 < K60]`
+`↑M1014 AND [D139 < K60]`
 
 - → INC D139
 
 ```
-LDP M8014
+LDP M1014
 AND< D139 K60
 INC D139
 ```
@@ -3581,17 +3581,17 @@ INC D139
 ### Rung 166 — count starts in the last hour
 
 ```text
-|  M8000                                                       D140        |
+|  M1000                                                       D140        |
 |---| |---------------------------------------------------[MOV K0 D140]----|
 |  ALWAYS                                                STARTS_LAST_HOUR  |
 ```
 
-`M8000`
+`M1000`
 
 - → MOV K0 D140
 
 ```
-LD M8000
+LD M1000
 MOV K0 D140
 ```
 
@@ -4239,17 +4239,17 @@ SET M206
 ### Rung 198 — fault 6: condition still present
 
 ```text
-|  M8000                                                       M246        |
+|  M1000                                                       M246        |
 |---|/|---------------------------------------------------------( )--------|
 |  ALWAYS                                                 FAULT_6_PRESENT  |
 ```
 
-`NOT M8000`
+`NOT M1000`
 
 - → OUT M246
 
 ```
-LDI M8000
+LDI M1000
 OUT M246
 ```
 
@@ -4853,17 +4853,17 @@ OUT M23
 ### Rung 226 — fault code: none
 
 ```text
-|  M8000                                                       D110        |
+|  M1000                                                       D110        |
 |---| |----------------------------------------------------[MOV K0 D110]---|
 |  ALWAYS                                                   FAULT_CODE     |
 ```
 
-`M8000`
+`M1000`
 
 - → MOV K0 D110
 
 ```
-LD M8000
+LD M1000
 MOV K0 D110
 ```
 
@@ -5108,7 +5108,7 @@ TMR T1 K40
 ### Rung 241 — fault light: fast flash unacked, steady acked, slow blink info 20
 
 ```text
-|      M23      M21    M8013                                         M25   |
+|      M23      M21    M1013                                         M25   |
 |-+----| |------| |-----| |----------------+-------------------------( )---|
 | | ANY_FAULT  UNACK  CLOCK_1S             |                        LIGHT  |
 | |    M23      M21                        |                               |
@@ -5119,14 +5119,14 @@ TMR T1 K40
 |   ANY_FAULT  INFO_DRY_WAIT     BLINK                                     |
 ```
 
-`(M23 AND M21 AND M8013) OR (M23 AND NOT M21) OR (NOT M23 AND M220 AND [T1 < K20])`
+`(M23 AND M21 AND M1013) OR (M23 AND NOT M21) OR (NOT M23 AND M220 AND [T1 < K20])`
 
 - → OUT M25
 
 ```
 LD M23
 AND M21
-AND M8013
+AND M1013
 LD M23
 ANI M21
 ORB

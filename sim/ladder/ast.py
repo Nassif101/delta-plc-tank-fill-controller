@@ -128,4 +128,4 @@ def rung(cond: Cond, *outs: Instr, comment: str = "") -> Rung:
     return Rung(cond, tuple(outs), comment)
 
 
-ALWAYS = NO("M8000")
+ALWAYS = NO("M1000")

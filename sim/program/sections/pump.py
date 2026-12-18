@@ -12,7 +12,7 @@ from sim.program.states import (
 )
 
 P = A.STATE_PUMP
-NEVER = NC("M8000")
+NEVER = NC("M1000")
 
 
 def pump_is(*states: int) -> Cond:
@@ -44,9 +44,9 @@ def contactor_fault_rungs() -> list[Rung]:
 def start_permit_rungs() -> list[Rung]:
     ages = A.D_START_AGE
     rungs = [
-        rung(NO("M8002"), *[Mov(K(60), d) for d in ages], comment="power-up: no recent starts"),
+        rung(NO("M1002"), *[Mov(K(60), d) for d in ages], comment="power-up: no recent starts"),
     ]
-    rungs += [rung(all_(Rise("M8014"), Cmp("<", d, K(60))), Inc(d), comment=f"age start #{i + 1}")
+    rungs += [rung(all_(Rise("M1014"), Cmp("<", d, K(60))), Inc(d), comment=f"age start #{i + 1}")
               for i, d in enumerate(ages)]
     rungs.append(rung(ALWAYS, Mov(K(0), A.D_STARTS_LAST_HOUR), comment="count starts in the last hour"))
     rungs += [rung(Cmp("<", d, K(60)), Inc(A.D_STARTS_LAST_HOUR), comment=f"start #{i + 1} within the hour")

@@ -107,7 +107,7 @@ one source:
     - **Standard timers:** the tank, pump, pool and zone-fault scenario tests also run with the
       ST as the PLC using standard IEC timers (`SIM_PLC=st-iec`).
 
-**Rule: change the program in `sim/program/`, never in ISPSoft.** Then run the tests,
+**Rule: change the program in `sim/program/`, never in WPLSoft or ISPSoft.** Then run the tests,
 regenerate, and load the new file. A test fails if the generated files are out of date.
 
 ```sh
@@ -118,23 +118,33 @@ uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python pytest  
 
 ## Getting the program into the PLC
 
-ISPSoft and WPLSoft (Delta's free PLC software) run on Windows only. Use a Windows PC or a
-Windows virtual machine on the Mac (Parallels, VMware Fusion or UTM).
+Use **WPLSoft** (free from Delta, Windows only). ISPSoft offers no instruction list (IL) for the
+DVP-SS2, so `plc/program.il` cannot go in there. On a Mac, use a Windows virtual machine
+(Parallels, VMware Fusion or UTM).
 
 1. Connect to the PLC's programming port with Delta's programming cable (for example
    DVPACAB2A30), or a USB-to-RS-232 mini-DIN adapter. The communication defaults are usually
    9600 baud, 7 data bits, even parity, 1 stop bit, ASCII, station 1. Check them in COMMGR or WPLSoft.
-2. Create a project for DVP-14SS2 and add the DVP-16SP expansion in the I/O configuration.
-3. Enter the program in one of two ways:
-   - **Instruction list:** open the instruction (IL) editor, paste the contents of
-     `plc/program.il` (the `;` lines are comments: drop them if the editor refuses them), then
-     convert to ladder to view it as rungs. WPLSoft's instruction mode accepts typed mnemonics
-     directly.
-   - **By hand as ladder:** follow `plc/ladder.md`. Each rung shows its contacts, its outputs and
-     the same rung as IL to check against.
-4. Compile, download, then put the PLC in RUN. On first run every parameter is loaded with its
-   default.
-5. Save the PLC software's project file into `plc/ispsoft/` so it is kept with the source.
+2. In WPLSoft, create a new project and choose **SS2** as the PLC type.
+3. Open **View > Instruction List** and enter the instructions from `plc/program.il`, in order.
+   Skip the lines that start with `;`: they are comments. WPLSoft has no text file import that we
+   know of, so `tools/wplsoft/type-il.bat` can type them for you:
+   - Copy the whole repository folder to the Windows PC.
+   - In WPLSoft, turn off **Options > Prompt to Edit Device Comment**.
+   - Double-click `type-il.bat`, press Enter to start at number 1, and type `5` for a first trial.
+   - Click once on the first line of the instruction list, then leave the mouse and keyboard alone.
+     Hold Esc to stop.
+   - If the five lines are right, run it again from number 6 for the rest. If it stops, it says why
+     and which number to resume from.
+   - The script is tested against a fake WPLSoft only, so do not skip the comparison in step 4.
+4. Choose **Compiler > Instruction => Ladder** (Ctrl+F10) and compare every rung with
+   `plc/ladder.md`. A single wrong contact can disable a protection. Names and comments do not
+   carry over, so keep `ladder.md` open beside it.
+5. Download, then put the PLC in RUN. On first run every parameter is loaded with its default.
+6. Save the project file into `plc/wplsoft/` so it is kept with the source.
+
+To work in ISPSoft instead, open the WPLSoft `.dvp` file there and let it convert, or draw the
+rungs by hand from `plc/ladder.md`.
 
 ### The Structured Text version
 
@@ -144,11 +154,8 @@ Variables have readable names (`Contactor`, `StatePump`, `ParMainsStable`), and 
 declaration's comment gives its Delta address (`Y0`, `D103`, `D507`), so it lines up with the
 register map.
 
-- **On the Delta:** Delta lists ST among ISPSoft's languages for the DVP family, but ST
-  support on the **DVP-SS2 is not confirmed**. Check it when creating the project.
-  - If ST is offered, create an ST program and paste the body.
-  - Bind each variable to the Delta address in its comment.
-  - `Clock1s` / `Clock1min` are the system relays M8013 / M8014.
+- **On the Delta:** not possible with the DVP-SS2. ISPSoft offers only LD and SFC for it, so use
+  the instruction list or the ladder. `Clock1s` / `Clock1min` are Delta's M1013 / M1014.
 - **On another PLC** (CODESYS, OpenPLC and others):
   - run it in a cyclic task;
   - drive `Clock1s` / `Clock1min` from that PLC's 1 s / 1 min clock bits (50 % duty);
@@ -165,11 +172,11 @@ The simulator follows Delta DVP behaviour as documented, but confirm these point
 and firmware (they are also in the commissioning checklist):
 
 - [ ] Expansion I/O addresses start at **X20/Y20** (pool button X20, irrigation flow switch X21).
-- [ ] **M8013** is a 1 s clock pulse and **M8014** a 1 min clock pulse.
+- [ ] **M1013** is a 1 s clock pulse and **M1014** a 1 min clock pulse.
 - [ ] Compare contacts (`LD=`, `AND>=`, `OR<>` …) on D and T operands are accepted by the DVP-SS2.
 - [ ] **D500–D549 are retentive** (latched) by default. If not, set the latched range to include
       them in the PLC parameters, or every power-up will reload the defaults.
-- [ ] Timers T0–T199 are 100 ms timers.
+- [ ] Timers T0–T126 are 100 ms timers (the program uses T0–T49).
 - [ ] A rising-edge contact (`LDP`) does not fire on the first scan when its input is already on.
       Watch the pool button and reset at power-up.
 - [ ] No "double coil" warning on compile.
@@ -209,14 +216,13 @@ later change.
   - `FirstScan` is only TRUE after a download or a cold/warm start. On CODESYS, going from
     STOP to RUN does not set it again, and `TON` timers that were running jump by the whole
     stopped time. For example, the flow-prove timer can finish at once and record a
-    dry-well event. On the Delta, M8002 pulses on every STOP to RUN.
+    dry-well event. On the Delta, M1002 pulses on every STOP to RUN.
   - If you port the ST, use the runtime's own first-cycle flag, or avoid STOP/RUN while the
     pump runs.
 - **ST clock inputs must be wired.** `Clock1s` / `Clock1min` must be driven by the PLC's
   clock bits. If they are left unconnected, nothing warns you, and the minute counters
   freeze. The refill delay, overrun, fill timeouts (faults 9/10), pool maximum run and
   starts-per-hour ageing would then never advance.
-- **Delta details are not yet verified on hardware:** see "Verify on the real PLC" above,
-  plus ST support on the SS2. Also: the DVP-16SP expansion is needed for X20–X25 (pool
+- **Delta details are not yet verified on hardware:** see "Verify on the real PLC" above. Also: the DVP-16SP expansion is needed for X20–X25 (pool
   button, irrigation flow switch, overload and contactor auxiliaries, and later the pump and
   pool flow switches).
