@@ -15,7 +15,8 @@ def test_generated_files_match():
 
 
 def test_generated_set():
-    assert set(render_all()) == {"plc/program.il", "plc/ladder.md", "docs/io-map.md", "docs/register-map.md"}
+    assert set(render_all()) == {"plc/program.il", "plc/program.st", "plc/ladder.md",
+                                 "docs/io-map.md", "docs/register-map.md"}
 
 
 def test_il_has_one_comment_per_rung():
@@ -28,3 +29,19 @@ def test_il_is_plain_ascii():
     il = render_all()["plc/program.il"]
     bad = sorted({c for c in il if ord(c) > 127})
     assert bad == []
+
+
+def test_st_and_drawings_are_plain_ascii():
+    files = render_all()
+    assert files["plc/program.st"].isascii()
+    md, inside = files["plc/ladder.md"], False
+    drawing_lines = 0
+    for line in md.splitlines():
+        if line == "```text":
+            inside = True
+        elif line == "```":
+            inside = False
+        elif inside:
+            drawing_lines += 1
+            assert line.isascii(), line
+    assert drawing_lines > 0

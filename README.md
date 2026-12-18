@@ -8,7 +8,10 @@ and pool priority with a hand-over that keeps the pump running.
 - Wiring table: [docs/io-map.md](docs/io-map.md)
 - Every register, parameter, state number and fault code: [docs/register-map.md](docs/register-map.md)
 - First power-up and test checklist: [docs/commissioning.md](docs/commissioning.md)
-- The program itself: [plc/program.il](plc/program.il) (instruction list) and [plc/ladder.md](plc/ladder.md) (rung by rung)
+- The program itself, three equivalent views of the same rungs:
+  - [plc/ladder.md](plc/ladder.md): classic ladder drawings, rung by rung
+  - [plc/program.il](plc/program.il): instruction list (Delta mnemonics)
+  - [plc/program.st](plc/program.st): IEC 61131-3 Structured Text with readable names
 
 ## The panel
 
@@ -60,8 +63,12 @@ one source:
   About 100 scenario tests drive it through a model of the pump, contactor, valves and flow
   switches (`sim/plant.py`), and check on every scan that the pump never runs with every valve
   closed;
-- the **exporter** prints the same rungs as `plc/program.il` (instruction list) and
-  `plc/ladder.md` (rung-by-rung listing for typing in as ladder).
+- the **exporters** print the same rungs as:
+  - `plc/ladder.md`, a classic rail-and-rung drawing of every rung, with the address above and
+    the name below each contact and coil;
+  - `plc/program.il`, the instruction list;
+  - `plc/program.st`, Structured Text. A test runs the generated ST beside the ladder simulator,
+    through scripted and random scenarios, and fails if any bit or register differs on any scan.
 
 **Rule: change the program in `sim/program/`, never in ISPSoft.** Then run the tests,
 regenerate, and load the new file. A test fails if the generated files are out of date.
@@ -92,6 +99,29 @@ Windows virtual machine on the Mac (Parallels, VMware Fusion or UTM).
    default.
 5. Save the PLC software's project file into `plc/ispsoft/` so it is kept with the source.
 
+### The Structured Text version
+
+`plc/program.st` is one ST program, `TankFillController`, that does exactly what the ladder
+does, rung for rung. Each rung appears as a `(* rung N *)` comment matching `ladder.md`.
+Variables have readable names (`Contactor`, `StatePump`, `ParMainsStable`), and each
+declaration's comment gives its Delta address (`Y0`, `D103`, `D507`), so it lines up with the
+register map.
+
+- **On the Delta:** Delta lists ST among ISPSoft's languages for the DVP family, but ST
+  support on the **DVP-SS2 is not confirmed**. Check it when creating the project.
+  - If ST is offered, create an ST program and paste the body.
+  - Bind each variable to the Delta address in its comment.
+  - `Clock1s` / `Clock1min` are the system relays M8013 / M8014.
+- **On another PLC** (CODESYS, OpenPLC and others):
+  - run it in a cyclic task;
+  - drive `Clock1s` / `Clock1min` from that PLC's 1 s / 1 min clock bits (50 % duty);
+  - map the I/O variables to its inputs and outputs.
+- **Timing details:**
+  - Timers are standard `TON` blocks. Presets in tenths of a second are converted with
+    `DINT_TO_TIME(INT_TO_DINT(Par) * 100)`.
+  - Edge contacts are `R_TRIG` / `F_TRIG` blocks, primed on the first scan so they never pulse
+    on it, as on the Delta.
+
 ### Verify on the real PLC before relying on it
 
 The simulator follows Delta DVP behaviour as documented, but confirm these points on your PLC
@@ -106,3 +136,30 @@ and firmware (they are also in the commissioning checklist):
 - [ ] A rising-edge contact (`LDP`) does not fire on the first scan when its input is already on.
       Watch the pool button and reset at power-up.
 - [ ] No "double coil" warning on compile.
+
+## Known limitations
+
+Found in the design or the final code review and accepted for now. Each is a candidate for a
+later change.
+
+- **A PLC restart forgets pump history.** After the PLC itself loses power, the minimum off
+  time is waived and the starts-per-hour count starts from zero. The 60 s mains-stable wait
+  still applies. This only matters if the PLC's supply fails together with the pump mains.
+- **A fault already present at power-up is quiet.** For example, the e-stop pressed or the
+  overload tripped while the PLC starts: the fault light shows steady with no buzzer, which
+  looks "acknowledged". The fault code (D110) is still correct. This depends on how the real
+  DVP treats edge contacts on the first scan; check during commissioning.
+- **No debounce on the "selector both on" fault (5).** A selector that briefly closes both
+  contacts while turning (make-before-break) would sound the buzzer on every mode change.
+  The usual break-before-make selector is fine.
+- **One stuck valve reads as a dry well.** With only one zone open, a valve that never opens
+  starves the pump, so it shows as a dry well (info 20, then fault 6) rather than a valve
+  fault. With two zones open, the pipe flow switch identifies the bad valve (faults 7/8/11).
+- **Floats are single-level.** The start differential comes from the refill delay (and the
+  optional overrun), not from the float. Confirm the floats on site.
+- **The test harness allows one scan of "pump on, no valve".** The program never needs it,
+  and it checks the PLC output, not the physical contactor. A stricter check would also
+  catch a valve closing under a running pump.
+- **Delta details are not yet verified on hardware:** see "Verify on the real PLC" above,
+  plus ST support on the SS2. Also: the DVP-16SP expansion is needed for X20–X25 (pool
+  button, overload and contactor auxiliaries, pump and pool flow switches).
