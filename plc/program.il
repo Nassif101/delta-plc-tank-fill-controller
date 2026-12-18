@@ -27,6 +27,9 @@ MOV K30 D519
 MOV K1 D520
 MOV K0 D521
 MOV K0 D522
+MOV K10 D523
+MOV K5 D524
+MOV K1200 D525
 MOV K12345 D549
 ; rung 2: float_debounce out of range 0..600: restore default
 LD< D500 K0
@@ -120,81 +123,93 @@ MOV K0 D521
 LD< D522 K0
 OR> D522 K1
 MOV K0 D522
-; rung 25: mode AUTO
+; rung 25: surge_gap_time out of range 5..50: restore default
+LD< D523 K5
+OR> D523 K50
+MOV K10 D523
+; rung 26: surge_max_gaps out of range 2..50: restore default
+LD< D524 K2
+OR> D524 K50
+MOV K5 D524
+; rung 27: surge_window out of range 100..18000: restore default
+LD< D525 K100
+OR> D525 K18000
+MOV K1200 D525
+; rung 28: mode AUTO
 LD X1
 ANI X2
 OUT M0
-; rung 26: mode MANUAL
+; rung 29: mode MANUAL
 LDI X1
 AND X2
 OUT M1
-; rung 27: mode OFF
+; rung 30: mode OFF
 LDI X1
 ANI X2
 OUT M2
-; rung 28: selector fault
+; rung 31: selector fault
 LD X1
 AND X2
 OUT M3
-; rung 29: hard stop: outputs off at once
+; rung 32: hard stop: outputs off at once
 LD M1
 OR M3
 ORI X0
 ORI X3
 OUT M4
-; rung 30: mains-stable timer
+; rung 33: mains-stable timer
 LD X3
 TMR T0 D507
-; rung 31: mains stable
+; rung 34: mains stable
 LD T0
 OUT M5
-; rung 32: reset button pressed
+; rung 35: reset button pressed
 LDP X7
 OUT M20
-; rung 33: fault 1: Emergency stop
+; rung 36: fault 1: Emergency stop
 LDI X0
 SET M201
-; rung 34: fault 1: condition still present
+; rung 37: fault 1: condition still present
 LDI X0
 OUT M241
-; rung 35: fault 1: cleared by reset
+; rung 38: fault 1: cleared by reset
 LD M20
 ANI M241
 RST M201
-; rung 36: fault 2: Thermal overload
+; rung 39: fault 2: Thermal overload
 LD X22
 SET M202
-; rung 37: fault 2: condition still present
+; rung 40: fault 2: condition still present
 LD X22
 OUT M242
-; rung 38: fault 2: cleared by reset
+; rung 41: fault 2: cleared by reset
 LD M20
 ANI M242
 RST M202
-; rung 39: fault 5: selector both on (not latched)
+; rung 42: fault 5: selector both on (not latched)
 LD M3
 OUT M205
-; rung 40: pool: button pressed (AUTO only)
+; rung 43: pool: button pressed (AUTO only)
 LDP X20
 AND M0
 AND X0
 OUT M142
-; rung 41: pool: press while running
+; rung 44: pool: press while running
 LD M142
 AND M120
 OUT M143
-; rung 42: pool: start request
+; rung 45: pool: start request
 LD M142
 ANI M120
 SET M120
-; rung 43: pool: count run minutes
+; rung 46: pool: count run minutes
 LD= D102 K3
 ANDP M8014
 INC D128
-; rung 44: pool: run minutes reset
+; rung 47: pool: run minutes reset
 LDI M120
 MOV K0 D128
-; rung 45: pool: request ends (press, max time, mode, mains, e-stop, dry well, lockout, pool fault)
+; rung 48: pool: request ends (press, max time, mode, mains, e-stop, dry well, lockout, pool fault)
 LD M143
 OR>= D128 D519
 ORI M0
@@ -204,10 +219,10 @@ OR M158
 OR= D103 K9
 OR M127
 RST M120
-; rung 46: pool has priority: tanks yield
+; rung 49: pool has priority: tanks yield
 LD M120
 OUT M140
-; rung 47: water moving: pump switch if installed, else the pipe switch of an open valve
+; rung 50: water moving: pump switch if installed, else the pipe switch of an open valve
 LD= D522 K1
 AND X24
 LD= D522 K0
@@ -225,7 +240,7 @@ AND M13
 AND X25
 ORB
 OUT M160
-; rung 48: dry-well check active: pump switch installed, or an open valve has a pipe switch
+; rung 51: dry-well check active: pump switch installed, or an open valve has a pipe switch
 LD= D522 K1
 LD= D520 K1
 AND M105
@@ -236,129 +251,129 @@ LD= D521 K1
 AND M125
 ORB
 OUT M161
-; rung 49: irr: float on debounce
+; rung 52: irr: float on debounce
 LD X5
 TMR T10 D500
-; rung 50: irr: float off debounce
+; rung 53: irr: float off debounce
 LDI X5
 TMR T11 D500
-; rung 51: irr: float calls
+; rung 54: irr: float calls
 LD T10
 SET M103
-; rung 52: irr: float satisfied
+; rung 55: irr: float satisfied
 LD T11
 RST M103
-; rung 53: irr: count refill minutes
+; rung 56: irr: count refill minutes
 LD M103
 ANI M100
 ANDP M8014
 INC D120
-; rung 54: irr: refill count reset
+; rung 57: irr: refill count reset
 LDI M103
 MOV K0 D120
-; rung 55: irr: request after refill delay, or at once if the pump already runs
+; rung 58: irr: request after refill delay, or at once if the pump already runs
 LD M103
 LD>= D120 D513
 OR M153
 ANB
 SET M100
-; rung 56: irr: count overrun minutes
+; rung 59: irr: count overrun minutes
 LDI M103
 AND M100
 ANDP M8014
 INC D123
-; rung 57: irr: overrun count reset
+; rung 60: irr: overrun count reset
 LD M103
 MOV K0 D123
-; rung 58: irr: request ends after overrun
+; rung 61: irr: request ends after overrun
 LDI M103
 AND>= D123 D515
 RST M100
-; rung 59: home: float on debounce
+; rung 62: home: float on debounce
 LD X6
 TMR T20 D500
-; rung 60: home: float off debounce
+; rung 63: home: float off debounce
 LDI X6
 TMR T21 D500
-; rung 61: home: float calls
+; rung 64: home: float calls
 LD T20
 SET M113
-; rung 62: home: float satisfied
+; rung 65: home: float satisfied
 LD T21
 RST M113
-; rung 63: home: count refill minutes
+; rung 66: home: count refill minutes
 LD M113
 ANI M110
 ANDP M8014
 INC D121
-; rung 64: home: refill count reset
+; rung 67: home: refill count reset
 LDI M113
 MOV K0 D121
-; rung 65: home: request after refill delay, or at once if the pump already runs
+; rung 68: home: request after refill delay, or at once if the pump already runs
 LD M113
 LD>= D121 D514
 OR M153
 ANB
 SET M110
-; rung 66: home: count overrun minutes
+; rung 69: home: count overrun minutes
 LDI M113
 AND M110
 ANDP M8014
 INC D124
-; rung 67: home: overrun count reset
+; rung 70: home: overrun count reset
 LD M113
 MOV K0 D124
-; rung 68: home: request ends after overrun
+; rung 71: home: request ends after overrun
 LDI M113
 AND>= D124 D516
 RST M110
-; rung 69: irr: pipe flow must appear
+; rung 72: irr: pipe flow must appear
 LD= D100 K2
 AND= D520 K1
 ANI X21
 TMR T13 D503
-; rung 70: irr: pipe flow lost while water moves elsewhere
+; rung 73: irr: pipe flow lost while water moves elsewhere
 LD= D100 K3
 AND= D520 K1
 ANI X21
 AND M160
 TMR T14 D504
-; rung 71: fault 7: Irrigation pipe no flow
+; rung 74: fault 7: Irrigation pipe no flow
 LD T13
 AND M157
 OR T14
 SET M207
-; rung 72: fault 7: condition still present
+; rung 75: fault 7: condition still present
 LD T13
 OR T14
 OUT M247
-; rung 73: fault 7: cleared by reset
+; rung 76: fault 7: cleared by reset
 LD M20
 ANI M247
 RST M207
-; rung 74: irr: count fill minutes
+; rung 77: irr: count fill minutes
 LD= D100 K3
 ANDP M8014
 INC D126
-; rung 75: irr: fill minutes reset
+; rung 78: irr: fill minutes reset
 LD<> D100 K3
 MOV K0 D126
-; rung 76: fault 9: Irrigation fill timeout
+; rung 79: fault 9: Irrigation fill timeout
 LD= D100 K3
 AND>= D126 D517
 SET M209
-; rung 77: fault 9: condition still present
+; rung 80: fault 9: condition still present
 LDI M8000
 OUT M249
-; rung 78: fault 9: cleared by reset
+; rung 81: fault 9: cleared by reset
 LD M20
 ANI M249
 RST M209
-; rung 79: irr: zone fault latched
+; rung 82: irr: zone fault latched
 LD M207
 OR M209
 OUT M107
-; rung 80: irr: request allowed now
+; rung 83: irr: request allowed now
 LD M100
 AND M0
 ANI M4
@@ -366,7 +381,7 @@ ANI M141
 ANI M107
 ANI M140
 OUT M104
-; rung 81: irr: flow proof
+; rung 84: irr: flow proof
 LD= D520 K1
 AND X21
 LD= D520 K0
@@ -378,30 +393,30 @@ AND= D522 K0
 AND M154
 ORB
 OUT M102
-; rung 82: irr: IDLE -> OPENING
+; rung 85: irr: IDLE -> OPENING
 LD= D100 K0
 AND M104
 MOV K1 D100
-; rung 83: irr: OPENING -> PROVING (valve open, pump running)
+; rung 86: irr: OPENING -> PROVING (valve open, pump running)
 LD= D100 K1
 AND M101
 AND M154
 MOV K2 D100
-; rung 84: irr: PROVING -> FILLING
+; rung 87: irr: PROVING -> FILLING
 LD= D100 K2
 AND M102
 MOV K3 D100
-; rung 85: irr: request gone -> CLOSING
+; rung 88: irr: request gone -> CLOSING
 LD= D100 K1
 OR= D100 K2
 OR= D100 K3
 ANI M104
 MOV K4 D100
-; rung 86: irr: request back while closing
+; rung 89: irr: request back while closing
 LD= D100 K4
 AND M104
 MOV K1 D100
-; rung 87: irr: another valve stays open, or pump stopped for the close delay and the contactor really open (or welded fault holds the pool valve open)
+; rung 90: irr: another valve stays open, or pump stopped for the close delay and the contactor really open (or welded fault holds the pool valve open)
 LD M115
 OR M125
 LDI M153
@@ -411,86 +426,86 @@ OR M204
 ANB
 ORB
 OUT M106
-; rung 88: irr: CLOSING -> IDLE
+; rung 91: irr: CLOSING -> IDLE
 LD= D100 K4
 AND M106
 ANI M107
 MOV K0 D100
-; rung 89: irr: CLOSING -> FAULT
+; rung 92: irr: CLOSING -> FAULT
 LD= D100 K4
 AND M106
 AND M107
 MOV K9 D100
-; rung 90: irr: fault cleared by reset -> IDLE
+; rung 93: irr: fault cleared by reset -> IDLE
 LD= D100 K9
 ANI M107
 MOV K0 D100
-; rung 91: irr: valve command
+; rung 94: irr: valve command
 LD= D100 K1
 OR= D100 K2
 OR= D100 K3
 OR= D100 K4
 OUT M11
-; rung 92: irr: valve-open delay
+; rung 95: irr: valve-open delay
 LD M11
 TMR T12 D501
-; rung 93: irr: valve established
+; rung 96: irr: valve established
 LD T12
 OUT M101
-; rung 94: irr: valve established and staying open
+; rung 97: irr: valve established and staying open
 LD M101
 LD= D100 K1
 OR= D100 K2
 OR= D100 K3
 ANB
 OUT M105
-; rung 95: home: pipe flow must appear
+; rung 98: home: pipe flow must appear
 LD= D101 K2
 AND M8000
 ANI X4
 TMR T23 D503
-; rung 96: home: pipe flow lost while water moves elsewhere
+; rung 99: home: pipe flow lost while water moves elsewhere
 LD= D101 K3
 AND M8000
 ANI X4
 AND M160
 TMR T24 D504
-; rung 97: fault 8: Home pipe no flow
+; rung 100: fault 8: Home pipe no flow
 LD T23
 AND M157
 OR T24
 SET M208
-; rung 98: fault 8: condition still present
+; rung 101: fault 8: condition still present
 LD T23
 OR T24
 OUT M248
-; rung 99: fault 8: cleared by reset
+; rung 102: fault 8: cleared by reset
 LD M20
 ANI M248
 RST M208
-; rung 100: home: count fill minutes
+; rung 103: home: count fill minutes
 LD= D101 K3
 ANDP M8014
 INC D127
-; rung 101: home: fill minutes reset
+; rung 104: home: fill minutes reset
 LD<> D101 K3
 MOV K0 D127
-; rung 102: fault 10: Home fill timeout
+; rung 105: fault 10: Home fill timeout
 LD= D101 K3
 AND>= D127 D518
 SET M210
-; rung 103: fault 10: condition still present
+; rung 106: fault 10: condition still present
 LDI M8000
 OUT M250
-; rung 104: fault 10: cleared by reset
+; rung 107: fault 10: cleared by reset
 LD M20
 ANI M250
 RST M210
-; rung 105: home: zone fault latched
+; rung 108: home: zone fault latched
 LD M208
 OR M210
 OUT M117
-; rung 106: home: request allowed now
+; rung 109: home: request allowed now
 LD M110
 AND M0
 ANI M4
@@ -498,33 +513,33 @@ ANI M141
 ANI M117
 ANI M140
 OUT M114
-; rung 107: home: flow proof
+; rung 110: home: flow proof
 LD X4
 OUT M112
-; rung 108: home: IDLE -> OPENING
+; rung 111: home: IDLE -> OPENING
 LD= D101 K0
 AND M114
 MOV K1 D101
-; rung 109: home: OPENING -> PROVING (valve open, pump running)
+; rung 112: home: OPENING -> PROVING (valve open, pump running)
 LD= D101 K1
 AND M111
 AND M154
 MOV K2 D101
-; rung 110: home: PROVING -> FILLING
+; rung 113: home: PROVING -> FILLING
 LD= D101 K2
 AND M112
 MOV K3 D101
-; rung 111: home: request gone -> CLOSING
+; rung 114: home: request gone -> CLOSING
 LD= D101 K1
 OR= D101 K2
 OR= D101 K3
 ANI M114
 MOV K4 D101
-; rung 112: home: request back while closing
+; rung 115: home: request back while closing
 LD= D101 K4
 AND M114
 MOV K1 D101
-; rung 113: home: another valve stays open, or pump stopped for the close delay and the contactor really open (or welded fault holds the pool valve open)
+; rung 116: home: another valve stays open, or pump stopped for the close delay and the contactor really open (or welded fault holds the pool valve open)
 LD M105
 OR M125
 LDI M153
@@ -534,74 +549,74 @@ OR M204
 ANB
 ORB
 OUT M116
-; rung 114: home: CLOSING -> IDLE
+; rung 117: home: CLOSING -> IDLE
 LD= D101 K4
 AND M116
 ANI M117
 MOV K0 D101
-; rung 115: home: CLOSING -> FAULT
+; rung 118: home: CLOSING -> FAULT
 LD= D101 K4
 AND M116
 AND M117
 MOV K9 D101
-; rung 116: home: fault cleared by reset -> IDLE
+; rung 119: home: fault cleared by reset -> IDLE
 LD= D101 K9
 ANI M117
 MOV K0 D101
-; rung 117: home: valve command
+; rung 120: home: valve command
 LD= D101 K1
 OR= D101 K2
 OR= D101 K3
 OR= D101 K4
 OUT M12
-; rung 118: home: valve-open delay
+; rung 121: home: valve-open delay
 LD M12
 TMR T22 D501
-; rung 119: home: valve established
+; rung 122: home: valve established
 LD T22
 OUT M111
-; rung 120: home: valve established and staying open
+; rung 123: home: valve established and staying open
 LD M111
 LD= D101 K1
 OR= D101 K2
 OR= D101 K3
 ANB
 OUT M115
-; rung 121: pool: pipe flow must appear
+; rung 124: pool: pipe flow must appear
 LD= D102 K2
 AND= D521 K1
 ANI X25
 TMR T33 D503
-; rung 122: pool: pipe flow lost while water moves elsewhere
+; rung 125: pool: pipe flow lost while water moves elsewhere
 LD= D102 K3
 AND= D521 K1
 ANI X25
 AND M160
 TMR T34 D504
-; rung 123: fault 11: Pool pipe no flow
+; rung 126: fault 11: Pool pipe no flow
 LD T33
 AND M157
 OR T34
 SET M211
-; rung 124: fault 11: condition still present
+; rung 127: fault 11: condition still present
 LD T33
 OR T34
 OUT M251
-; rung 125: fault 11: cleared by reset
+; rung 128: fault 11: cleared by reset
 LD M20
 ANI M251
 RST M211
-; rung 126: pool: zone fault latched
+; rung 129: pool: zone fault latched
 LD M211
 OUT M127
-; rung 127: pool: request allowed now
+; rung 130: pool: request allowed now
 LD M120
 AND M0
 ANI M4
 ANI M141
 ANI M127
 OUT M124
-; rung 128: pool: flow proof
+; rung 131: pool: flow proof
 LD= D521 K1
 AND X25
 LD= D521 K0
@@ -613,30 +628,30 @@ AND= D522 K0
 AND M154
 ORB
 OUT M122
-; rung 129: pool: IDLE -> OPENING
+; rung 132: pool: IDLE -> OPENING
 LD= D102 K0
 AND M124
 MOV K1 D102
-; rung 130: pool: OPENING -> PROVING (valve open, pump running)
+; rung 133: pool: OPENING -> PROVING (valve open, pump running)
 LD= D102 K1
 AND M121
 AND M154
 MOV K2 D102
-; rung 131: pool: PROVING -> FILLING
+; rung 134: pool: PROVING -> FILLING
 LD= D102 K2
 AND M122
 MOV K3 D102
-; rung 132: pool: request gone -> CLOSING
+; rung 135: pool: request gone -> CLOSING
 LD= D102 K1
 OR= D102 K2
 OR= D102 K3
 ANI M124
 MOV K4 D102
-; rung 133: pool: request back while closing
+; rung 136: pool: request back while closing
 LD= D102 K4
 AND M124
 MOV K1 D102
-; rung 134: pool: another valve stays open, or pump stopped for the close delay and the contactor really open (or welded fault holds the pool valve open)
+; rung 137: pool: another valve stays open, or pump stopped for the close delay and the contactor really open (or welded fault holds the pool valve open)
 LD M105
 OR M115
 LDI M153
@@ -646,72 +661,72 @@ OR M204
 ANB
 ORB
 OUT M126
-; rung 135: pool: CLOSING -> IDLE
+; rung 138: pool: CLOSING -> IDLE
 LD= D102 K4
 AND M126
 ANI M127
 MOV K0 D102
-; rung 136: pool: CLOSING -> FAULT
+; rung 139: pool: CLOSING -> FAULT
 LD= D102 K4
 AND M126
 AND M127
 MOV K9 D102
-; rung 137: pool: fault cleared by reset -> IDLE
+; rung 140: pool: fault cleared by reset -> IDLE
 LD= D102 K9
 ANI M127
 MOV K0 D102
-; rung 138: pool: valve command
+; rung 141: pool: valve command
 LD= D102 K1
 OR= D102 K2
 OR= D102 K3
 OR= D102 K4
 OUT M13
-; rung 139: pool: valve-open delay
+; rung 142: pool: valve-open delay
 LD M13
 TMR T32 D501
-; rung 140: pool: valve established
+; rung 143: pool: valve established
 LD T32
 OUT M121
-; rung 141: pool: valve established and staying open
+; rung 144: pool: valve established and staying open
 LD M121
 LD= D102 K1
 OR= D102 K2
 OR= D102 K3
 ANB
 OUT M125
-; rung 142: contactor should have closed
+; rung 145: contactor should have closed
 LD M10
 ANI X23
 AND X3
 ANI X22
 TMR T42 D505
-; rung 143: fault 3: Contactor did not close
+; rung 146: fault 3: Contactor did not close
 LD T42
 SET M203
-; rung 144: fault 3: condition still present
+; rung 147: fault 3: condition still present
 LD T42
 OUT M243
-; rung 145: fault 3: cleared by reset
+; rung 148: fault 3: cleared by reset
 LD M20
 ANI M243
 RST M203
-; rung 146: contactor closed with coil off (not in MANUAL)
+; rung 149: contactor closed with coil off (not in MANUAL)
 LD M0
 OR M2
 ANI M10
 AND X23
 TMR T43 D506
-; rung 147: fault 4: Contactor welded
+; rung 150: fault 4: Contactor welded
 LD T43
 SET M204
-; rung 148: fault 4: condition still present
+; rung 151: fault 4: condition still present
 LD T43
 OUT M244
-; rung 149: fault 4: cleared by reset
+; rung 152: fault 4: cleared by reset
 LD M20
 ANI M244
 RST M204
-; rung 150: faults that block the pump (codes 1-6)
+; rung 153: faults that block the pump (codes 1-6)
 LD M201
 OR M202
 OR M203
@@ -719,7 +734,7 @@ OR M204
 OR M205
 OR M206
 OUT M24
-; rung 151: pump needed: a zone proving/filling, or opening with its valve established
+; rung 154: pump needed: a zone proving/filling, or opening with its valve established
 LD= D100 K2
 OR= D100 K3
 LD= D100 K1
@@ -744,7 +759,7 @@ OR M153
 ANB
 ORB
 OUT M150
-; rung 152: power-up: no recent starts
+; rung 155: power-up: no recent starts
 LD M8002
 MOV K60 D130
 MOV K60 D131
@@ -756,90 +771,90 @@ MOV K60 D136
 MOV K60 D137
 MOV K60 D138
 MOV K60 D139
-; rung 153: age start #1
+; rung 156: age start #1
 LDP M8014
 AND< D130 K60
 INC D130
-; rung 154: age start #2
+; rung 157: age start #2
 LDP M8014
 AND< D131 K60
 INC D131
-; rung 155: age start #3
+; rung 158: age start #3
 LDP M8014
 AND< D132 K60
 INC D132
-; rung 156: age start #4
+; rung 159: age start #4
 LDP M8014
 AND< D133 K60
 INC D133
-; rung 157: age start #5
+; rung 160: age start #5
 LDP M8014
 AND< D134 K60
 INC D134
-; rung 158: age start #6
+; rung 161: age start #6
 LDP M8014
 AND< D135 K60
 INC D135
-; rung 159: age start #7
+; rung 162: age start #7
 LDP M8014
 AND< D136 K60
 INC D136
-; rung 160: age start #8
+; rung 163: age start #8
 LDP M8014
 AND< D137 K60
 INC D137
-; rung 161: age start #9
+; rung 164: age start #9
 LDP M8014
 AND< D138 K60
 INC D138
-; rung 162: age start #10
+; rung 165: age start #10
 LDP M8014
 AND< D139 K60
 INC D139
-; rung 163: count starts in the last hour
+; rung 166: count starts in the last hour
 LD M8000
 MOV K0 D140
-; rung 164: start #1 within the hour
+; rung 167: start #1 within the hour
 LD< D130 K60
 INC D140
-; rung 165: start #2 within the hour
+; rung 168: start #2 within the hour
 LD< D131 K60
 INC D140
-; rung 166: start #3 within the hour
+; rung 169: start #3 within the hour
 LD< D132 K60
 INC D140
-; rung 167: start #4 within the hour
+; rung 170: start #4 within the hour
 LD< D133 K60
 INC D140
-; rung 168: start #5 within the hour
+; rung 171: start #5 within the hour
 LD< D134 K60
 INC D140
-; rung 169: start #6 within the hour
+; rung 172: start #6 within the hour
 LD< D135 K60
 INC D140
-; rung 170: start #7 within the hour
+; rung 173: start #7 within the hour
 LD< D136 K60
 INC D140
-; rung 171: start #8 within the hour
+; rung 174: start #8 within the hour
 LD< D137 K60
 INC D140
-; rung 172: start #9 within the hour
+; rung 175: start #9 within the hour
 LD< D138 K60
 INC D140
-; rung 173: start #10 within the hour
+; rung 176: start #10 within the hour
 LD< D139 K60
 INC D140
-; rung 174: starts per hour below the limit
+; rung 177: starts per hour below the limit
 LD< D140 D509
 OUT M159
-; rung 175: minimum off timer
+; rung 178: minimum off timer
 LDI M10
 TMR T41 D508
-; rung 176: minimum off time satisfied
+; rung 179: minimum off time satisfied
 LD T41
 ORI M156
 OUT M155
-; rung 177: start permitted
+; rung 180: start permitted
 LD M0
 AND M5
 ANI M24
@@ -847,7 +862,7 @@ ANI M4
 AND M155
 AND M159
 OUT M151
-; rung 178: pump OFF -> STARTING (record the start)
+; rung 181: pump OFF -> STARTING (record the start)
 LD= D103 K0
 AND M150
 AND M151
@@ -863,157 +878,186 @@ MOV D130 D131
 MOV K0 D130
 SET M156
 MOV K1 D103
-; rung 179: pump STARTING -> RUNNING
+; rung 182: pump STARTING -> RUNNING
 LD= D103 K1
 AND X23
 MOV K2 D103
-; rung 180: pump stop: no request or not AUTO
+; rung 183: pump stop: no request or not AUTO
 LD= D103 K1
 OR= D103 K2
 LDI M150
 ORI M0
 ANB
 MOV K0 D103
-; rung 181: blocking fault -> LOCKOUT
+; rung 184: blocking fault -> LOCKOUT
 LD M24
 AND<> D103 K9
 MOV K9 D103
-; rung 182: LOCKOUT cleared by reset -> OFF
+; rung 185: LOCKOUT cleared by reset -> OFF
 LD= D103 K9
 ANI M24
 MOV K0 D103
-; rung 183: pump flow proven
+; rung 186: pump flow proven
 LD= D103 K2
 AND M160
 SET M157
-; rung 184: flow proof resets when not running or when no switch can see the water
+; rung 187: flow proof resets when not running or when no switch can see the water
 LD<> D103 K2
 ORI M161
 RST M157
-; rung 185: pump flow must appear
+; rung 188: pump flow must appear
 LD= D103 K2
 AND M161
 ANI M157
 TMR T44 D503
-; rung 186: pump flow lost
+; rung 189: pump flow lost
 LD= D103 K2
 AND M161
 AND M157
 ANI M160
 TMR T45 D504
-; rung 187: dry well: stop and wait
+; rung 190: surging: time one flow gap
+LD= D103 K2
+AND M161
+AND M157
+ANI M160
+TMR T48 D523
+; rung 191: surging: count the gap
+LDP T48
+INC D112
+; rung 192: surging: window from the first gap
+LD> D112 K0
+TMR T49 D525
+; rung 193: surging: forget gaps after the window, or when not running / not checking
+LD T49
+OR<> D103 K2
+ORI M161
+MOV K0 D112
+; rung 194: stop cause: no water
 LD T44
 OR T45
+RST M162
+; rung 195: stop cause: surging
+LD>= D112 D524
+SET M162
+; rung 196: dry well or surging: stop and wait
+LD T44
+OR T45
+OR>= D112 D524
 OUT M158
 INC D111
 MOV K3 D103
-; rung 188: fault 6: Dry well, lockout after retries
+; rung 197: fault 6: Dry well, lockout after retries
 LD M158
 AND>= D111 D511
 SET M206
-; rung 189: fault 6: condition still present
+; rung 198: fault 6: condition still present
 LDI M8000
 OUT M246
-; rung 190: fault 6: cleared by reset
+; rung 199: fault 6: cleared by reset
 LD M20
 ANI M246
 RST M206
-; rung 191: dry well: too many retries -> LOCKOUT
+; rung 200: dry well: too many retries -> LOCKOUT
 LD M158
 AND>= D111 D511
 MOV K9 D103
-; rung 192: dry-well retry delay
+; rung 201: dry-well retry delay
 LD= D103 K3
 TMR T46 D510
-; rung 193: dry well: retry allowed
+; rung 202: dry well: retry allowed
 LD= D103 K3
 AND T46
 MOV K0 D103
-; rung 194: info 20
+; rung 203: info 20
 LD= D103 K3
 OUT M220
-; rung 195: good-run timer
+; rung 204: info 21
+LD= D103 K3
+AND M162
+OUT M221
+; rung 205: good-run timer
 LD= D103 K2
 AND M160
 TMR T47 D512
-; rung 196: good run or reset: clear dry-well count
+; rung 206: good run or reset: clear dry-well count
 LD T47
 OR M20
 MOV K0 D111
-; rung 197: pump command
+; rung 207: pump command
 LD= D103 K1
 OR= D103 K2
 OUT M153
 OUT M10
-; rung 198: pump running
+; rung 208: pump running
 LD= D103 K2
 OUT M154
-; rung 199: pump unavailable: zones close and wait
+; rung 209: pump unavailable: zones close and wait
 LD= D103 K3
 OR= D103 K9
 OR M24
 OUT M141
-; rung 200: pump-off timer
+; rung 210: pump-off timer
 LDI M10
 TMR T40 D502
-; rung 201: pump off for the valve-close delay
+; rung 211: pump off for the valve-close delay
 LD T40
 OUT M152
-; rung 202: hard stop: every state to 0
+; rung 212: hard stop: every state to 0
 LD M4
 MOV K0 D100
 MOV K0 D101
 MOV K0 D102
 MOV K0 D103
-; rung 203: reset: silence and acknowledge
+; rung 213: reset: silence and acknowledge
 LD M20
 RST M22
 RST M21
-; rung 204: new fault 1: alarm
+; rung 214: new fault 1: alarm
 LDP M201
 SET M22
 SET M21
-; rung 205: new fault 2: alarm
+; rung 215: new fault 2: alarm
 LDP M202
 SET M22
 SET M21
-; rung 206: new fault 3: alarm
+; rung 216: new fault 3: alarm
 LDP M203
 SET M22
 SET M21
-; rung 207: new fault 4: alarm
+; rung 217: new fault 4: alarm
 LDP M204
 SET M22
 SET M21
-; rung 208: new fault 5: alarm
+; rung 218: new fault 5: alarm
 LDP M205
 SET M22
 SET M21
-; rung 209: new fault 6: alarm
+; rung 219: new fault 6: alarm
 LDP M206
 SET M22
 SET M21
-; rung 210: new fault 7: alarm
+; rung 220: new fault 7: alarm
 LDP M207
 SET M22
 SET M21
-; rung 211: new fault 8: alarm
+; rung 221: new fault 8: alarm
 LDP M208
 SET M22
 SET M21
-; rung 212: new fault 9: alarm
+; rung 222: new fault 9: alarm
 LDP M209
 SET M22
 SET M21
-; rung 213: new fault 10: alarm
+; rung 223: new fault 10: alarm
 LDP M210
 SET M22
 SET M21
-; rung 214: new fault 11: alarm
+; rung 224: new fault 11: alarm
 LDP M211
 SET M22
 SET M21
-; rung 215: any fault
+; rung 225: any fault
 LD M201
 OR M202
 OR M203
@@ -1026,49 +1070,52 @@ OR M209
 OR M210
 OR M211
 OUT M23
-; rung 216: fault code: none
+; rung 226: fault code: none
 LD M8000
 MOV K0 D110
-; rung 217: fault code: info 20
+; rung 227: fault code: info 20
 LD M220
 MOV K20 D110
-; rung 218: fault code 11 (lower codes overwrite)
+; rung 228: fault code: info 21
+LD M221
+MOV K21 D110
+; rung 229: fault code 11 (lower codes overwrite)
 LD M211
 MOV K11 D110
-; rung 219: fault code 10 (lower codes overwrite)
+; rung 230: fault code 10 (lower codes overwrite)
 LD M210
 MOV K10 D110
-; rung 220: fault code 9 (lower codes overwrite)
+; rung 231: fault code 9 (lower codes overwrite)
 LD M209
 MOV K9 D110
-; rung 221: fault code 8 (lower codes overwrite)
+; rung 232: fault code 8 (lower codes overwrite)
 LD M208
 MOV K8 D110
-; rung 222: fault code 7 (lower codes overwrite)
+; rung 233: fault code 7 (lower codes overwrite)
 LD M207
 MOV K7 D110
-; rung 223: fault code 6 (lower codes overwrite)
+; rung 234: fault code 6 (lower codes overwrite)
 LD M206
 MOV K6 D110
-; rung 224: fault code 5 (lower codes overwrite)
+; rung 235: fault code 5 (lower codes overwrite)
 LD M205
 MOV K5 D110
-; rung 225: fault code 4 (lower codes overwrite)
+; rung 236: fault code 4 (lower codes overwrite)
 LD M204
 MOV K4 D110
-; rung 226: fault code 3 (lower codes overwrite)
+; rung 237: fault code 3 (lower codes overwrite)
 LD M203
 MOV K3 D110
-; rung 227: fault code 2 (lower codes overwrite)
+; rung 238: fault code 2 (lower codes overwrite)
 LD M202
 MOV K2 D110
-; rung 228: fault code 1 (lower codes overwrite)
+; rung 239: fault code 1 (lower codes overwrite)
 LD M201
 MOV K1 D110
-; rung 229: slow blink timer, 4 s period
+; rung 240: slow blink timer, 4 s period
 LDI T1
 TMR T1 K40
-; rung 230: fault light: fast flash unacked, steady acked, slow blink info 20
+; rung 241: fault light: fast flash unacked, steady acked, slow blink info 20
 LD M23
 AND M21
 AND M8013
@@ -1080,29 +1127,29 @@ AND M220
 AND< T1 K20
 ORB
 OUT M25
-; rung 231: output: contactor
+; rung 242: output: contactor
 LD M10
 ANI M4
 OUT Y0
-; rung 232: output: irrigation valve
+; rung 243: output: irrigation valve
 LD M11
 ANI M4
 OUT Y1
-; rung 233: output: home valve
+; rung 244: output: home valve
 LD M12
 ANI M4
 OUT Y2
-; rung 234: output: pool valve (also forced open by a welded contactor)
+; rung 245: output: pool valve (also forced open by a welded contactor)
 LD M13
 ANI M4
 LD M204
 ANI M1
 ORB
 OUT Y3
-; rung 235: output: buzzer
+; rung 246: output: buzzer
 LD M22
 OUT Y4
-; rung 236: output: fault light
+; rung 247: output: fault light
 LD M25
 OUT Y5
 END

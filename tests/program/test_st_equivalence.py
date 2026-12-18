@@ -151,7 +151,7 @@ def test_behaviour_scenarios_pass_with_st_on_an_iec_runtime():
     env = {**os.environ, "SIM_PLC": "st-iec"}
     files = ["tests/program/test_tank_fill.py", "tests/program/test_pump_protection.py",
              "tests/program/test_pool.py", "tests/program/test_zone_faults.py",
-             "tests/program/test_tank_switches_only.py"]
+             "tests/program/test_tank_switches_only.py", "tests/program/test_surging.py"]
     r = subprocess.run([sys.executable, "-m", "pytest", "-p", "no:cacheprovider", *files],
                        env=env, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout[-3000:]

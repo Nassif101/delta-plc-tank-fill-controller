@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from sim.ladder.ast import ALWAYS, NC, NO, Cmp, Cond, Mov, Out, Rise, Rst, Rung, Set, Tmr, all_, any_, rung
 from sim.program import addresses as A
-from sim.program.states import F_ESTOP, F_OVERLOAD, F_SELECTOR, INFO_DRY_WAIT, K
+from sim.program.states import F_ESTOP, F_OVERLOAD, F_SELECTOR, INFO_DRY_WAIT, INFO_SURGE, K
 
 PUMP_BLOCKING_CODES = (1, 2, 3, 4, 5, 6)
 
@@ -38,6 +38,7 @@ def fault_alarm_rungs() -> list[Rung]:
         rung(any_(*[NO(b) for b in bits]), Out(A.M_ANY_FAULT), comment="any fault"),
         rung(ALWAYS, Mov(K(0), A.FAULT_CODE), comment="fault code: none"),
         rung(NO(A.M_INFO_DRY_WAIT), Mov(K(INFO_DRY_WAIT), A.FAULT_CODE), comment="fault code: info 20"),
+        rung(NO(A.M_INFO_SURGE), Mov(K(INFO_SURGE), A.FAULT_CODE), comment="fault code: info 21"),
     ]
     for code in sorted(A.FAULT_NAMES, reverse=True):
         rungs.append(rung(NO(A.fault_bit(code)), Mov(K(code), A.FAULT_CODE),

@@ -39,6 +39,9 @@ PARAMS: list[Param] = [
     Param("irr_flow_switch_installed", "D520", 1, 0, 1, "flag", "1 = irrigation pipe flow switch (X21) installed"),
     Param("pool_flow_switch_installed", "D521", 0, 0, 1, "flag", "1 = pool pipe flow switch (X25) installed"),
     Param("pump_flow_switch_installed", "D522", 0, 0, 1, "flag", "1 = pump discharge flow switch (X24) installed"),
+    Param("surge_gap_time", "D523", 10, 5, 50, "0.1 s", "Flow missing this long counts as one gap (surging well)"),
+    Param("surge_max_gaps", "D524", 5, 2, 50, "count", "This many gaps within the window stops the pump"),
+    Param("surge_window", "D525", 1200, 100, 18000, "0.1 s", "Window for counting gaps, from the first gap"),
 ]
 
 PARAM_INIT_MARK = "D549"

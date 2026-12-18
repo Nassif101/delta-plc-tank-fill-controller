@@ -46,6 +46,8 @@ and pool priority with a hand-over that keeps the pump running.
 - **Off:** orderly stop.
 - **Protection:**
   - dry-well detection with timed retries, then lockout;
+  - surging-well detection: flow that keeps coming and going also stops the pump, so a slow
+    well can refill;
   - a flow check on both tank pipes (see "Flow switches" below for what each one covers);
   - contactor failed-to-close and welded-contact detection;
   - overload;
@@ -73,6 +75,10 @@ Until the pump or pool switch is added:
   while the pool fills**: a submersible pump can be damaged within minutes of running dry.
 - **The tanks are protected.** No flow for 25 s after the start, or for 5 s during a fill,
   stops the pump as a dry well.
+- **Surging flow is caught too.** Five gaps of 1 s or more within 2 minutes stop the pump
+  (info code 21), and it retries after the normal delay (D510, 30 min). Five minutes of steady
+  flow clears the failure count, so a slow well fills the tank in batches. The limits are D523
+  (gap length), D524 (number of gaps) and D525 (window).
 - **One tank filling alone:** an empty well and a valve that did not open look the same.
   Both are reported as a dry well.
 - **Both tanks filling:** if only one pipe has no flow, that tank faults (7 or 8) and the

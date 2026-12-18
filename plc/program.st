@@ -34,6 +34,9 @@ VAR RETAIN
     ParIrrFlowSwitchInstalled : INT; (* D520 - 1 = irrigation pipe flow switch (X21) installed (flag, default 1, range 0..1) *)
     ParPoolFlowSwitchInstalled : INT; (* D521 - 1 = pool pipe flow switch (X25) installed (flag, default 0, range 0..1) *)
     ParPumpFlowSwitchInstalled : INT; (* D522 - 1 = pump discharge flow switch (X24) installed (flag, default 0, range 0..1) *)
+    ParSurgeGapTime : INT; (* D523 - Flow missing this long counts as one gap (surging well) (0.1 s, default 10, range 5..50) *)
+    ParSurgeMaxGaps : INT; (* D524 - This many gaps within the window stops the pump (count, default 5, range 2..50) *)
+    ParSurgeWindow : INT; (* D525 - Window for counting gaps, from the first gap (0.1 s, default 1200, range 100..18000) *)
     ParInitMark : INT; (* D549 - 12345 = parameter defaults loaded *)
 END_VAR
 VAR
@@ -117,6 +120,7 @@ VAR
     StartsOk : BOOL; (* M159 - Fewer than the maximum starts in the last 60 min *)
     WaterMoving : BOOL; (* M160 - Flow seen: pump switch if installed, else an open valve's pipe switch *)
     FlowCheck : BOOL; (* M161 - An installed flow switch can see the water now: dry-well check active *)
+    SurgeStop : BOOL; (* M162 - The last dry-well stop was caused by surging flow *)
     Fault1 : BOOL; (* M201 - Fault 1: Emergency stop *)
     Fault2 : BOOL; (* M202 - Fault 2: Thermal overload *)
     Fault3 : BOOL; (* M203 - Fault 3: Contactor did not close *)
@@ -129,6 +133,7 @@ VAR
     Fault10 : BOOL; (* M210 - Fault 10: Home fill timeout *)
     Fault11 : BOOL; (* M211 - Fault 11: Pool pipe no flow *)
     InfoDryWait : BOOL; (* M220 - Info 20: dry well, waiting to retry *)
+    InfoSurge : BOOL; (* M221 - Info 21: surging well, waiting to retry *)
     Fault1Present : BOOL; (* M241 - Fault 1 condition still present *)
     Fault2Present : BOOL; (* M242 - Fault 2 condition still present *)
     Fault3Present : BOOL; (* M243 - Fault 3 condition still present *)
@@ -144,8 +149,9 @@ VAR
     StateHome : INT; (* D101 - Home zone state (same numbers) *)
     StatePool : INT; (* D102 - Pool zone state (same numbers) *)
     StatePump : INT; (* D103 - Pump state (0 off,1 starting,2 running,3 dry-well wait,9 lockout) *)
-    FaultCode : INT; (* D110 - Lowest active fault code (0 = none, 20 = dry well waiting to retry) *)
-    DryRetries : INT; (* D111 - Dry-well failures since last good run or reset *)
+    FaultCode : INT; (* D110 - Lowest active fault code (0 = none, 20 = dry well waiting to retry, 21 = surging well waiting to retry) *)
+    DryRetries : INT; (* D111 - Dry-well or surging stops since last good run or reset *)
+    SurgeGaps : INT; (* D112 - Flow gaps counted in the current window (D525) *)
     RefillMinIrr : INT; (* D120 - irrigation: minutes the float has called (refill delay) *)
     RefillMinHome : INT; (* D121 - home: minutes the float has called (refill delay) *)
     OverrunMinIrr : INT; (* D123 - irrigation: minutes since float satisfied (overrun) *)
@@ -188,19 +194,18 @@ VAR
     tmFlowLoss : TON; (* T45 - Pump flow loss timer (D504) *)
     tmDryWait : TON; (* T46 - Dry-well retry delay timer (D510) *)
     tmGoodRun : TON; (* T47 - Good-run timer (D512) *)
+    tmSurgeGap : TON; (* T48 - Flow gap timer (D523) *)
+    tmSurgeWindow : TON; (* T49 - Gap-counting window timer (D525) *)
     (* Edge detectors, one per rising/falling-edge contact *)
-    rt32_0 : R_TRIG;
-    rt40_0 : R_TRIG;
+    rt35_0 : R_TRIG;
     rt43_0 : R_TRIG;
-    rt53_0 : R_TRIG;
+    rt46_0 : R_TRIG;
     rt56_0 : R_TRIG;
-    rt63_0 : R_TRIG;
+    rt59_0 : R_TRIG;
     rt66_0 : R_TRIG;
-    rt74_0 : R_TRIG;
-    rt100_0 : R_TRIG;
-    rt153_0 : R_TRIG;
-    rt154_0 : R_TRIG;
-    rt155_0 : R_TRIG;
+    rt69_0 : R_TRIG;
+    rt77_0 : R_TRIG;
+    rt103_0 : R_TRIG;
     rt156_0 : R_TRIG;
     rt157_0 : R_TRIG;
     rt158_0 : R_TRIG;
@@ -208,17 +213,21 @@ VAR
     rt160_0 : R_TRIG;
     rt161_0 : R_TRIG;
     rt162_0 : R_TRIG;
-    rt204_0 : R_TRIG;
-    rt205_0 : R_TRIG;
-    rt206_0 : R_TRIG;
-    rt207_0 : R_TRIG;
-    rt208_0 : R_TRIG;
-    rt209_0 : R_TRIG;
-    rt210_0 : R_TRIG;
-    rt211_0 : R_TRIG;
-    rt212_0 : R_TRIG;
-    rt213_0 : R_TRIG;
+    rt163_0 : R_TRIG;
+    rt164_0 : R_TRIG;
+    rt165_0 : R_TRIG;
+    rt191_0 : R_TRIG;
     rt214_0 : R_TRIG;
+    rt215_0 : R_TRIG;
+    rt216_0 : R_TRIG;
+    rt217_0 : R_TRIG;
+    rt218_0 : R_TRIG;
+    rt219_0 : R_TRIG;
+    rt220_0 : R_TRIG;
+    rt221_0 : R_TRIG;
+    rt222_0 : R_TRIG;
+    rt223_0 : R_TRIG;
+    rt224_0 : R_TRIG;
 END_VAR
 
 (* rung 1: first power-up: load parameter defaults *)
@@ -246,6 +255,9 @@ IF FirstScan AND (ParInitMark <> 12345) THEN
     ParIrrFlowSwitchInstalled := 1;
     ParPoolFlowSwitchInstalled := 0;
     ParPumpFlowSwitchInstalled := 0;
+    ParSurgeGapTime := 10;
+    ParSurgeMaxGaps := 5;
+    ParSurgeWindow := 1200;
     ParInitMark := 12345;
 END_IF;
 (* rung 2: float_debounce out of range 0..600: restore default *)
@@ -340,429 +352,441 @@ END_IF;
 IF (ParPumpFlowSwitchInstalled < 0) OR (ParPumpFlowSwitchInstalled > 1) THEN
     ParPumpFlowSwitchInstalled := 0;
 END_IF;
-(* rung 25: mode AUTO *)
-Auto := SelAuto AND NOT SelManual;
-(* rung 26: mode MANUAL *)
-Manual := NOT SelAuto AND SelManual;
-(* rung 27: mode OFF *)
-Off := NOT SelAuto AND NOT SelManual;
-(* rung 28: selector fault *)
-SelBoth := SelAuto AND SelManual;
-(* rung 29: hard stop: outputs off at once *)
-HardStop := Manual OR SelBoth OR NOT Estop OR NOT Mains;
-(* rung 30: mains-stable timer *)
-tmMains(IN := Mains, PT := DINT_TO_TIME(INT_TO_DINT(ParMainsStable) * 100));
-(* rung 31: mains stable *)
-MainsStable := tmMains.Q;
-(* rung 32: reset button pressed *)
-IF FirstScan THEN
-    rt32_0(CLK := Reset);
+(* rung 25: surge_gap_time out of range 5..50: restore default *)
+IF (ParSurgeGapTime < 5) OR (ParSurgeGapTime > 50) THEN
+    ParSurgeGapTime := 10;
 END_IF;
-rt32_0(CLK := Reset);
-ResetPulse := rt32_0.Q;
-(* rung 33: fault 1: Emergency stop *)
+(* rung 26: surge_max_gaps out of range 2..50: restore default *)
+IF (ParSurgeMaxGaps < 2) OR (ParSurgeMaxGaps > 50) THEN
+    ParSurgeMaxGaps := 5;
+END_IF;
+(* rung 27: surge_window out of range 100..18000: restore default *)
+IF (ParSurgeWindow < 100) OR (ParSurgeWindow > 18000) THEN
+    ParSurgeWindow := 1200;
+END_IF;
+(* rung 28: mode AUTO *)
+Auto := SelAuto AND NOT SelManual;
+(* rung 29: mode MANUAL *)
+Manual := NOT SelAuto AND SelManual;
+(* rung 30: mode OFF *)
+Off := NOT SelAuto AND NOT SelManual;
+(* rung 31: selector fault *)
+SelBoth := SelAuto AND SelManual;
+(* rung 32: hard stop: outputs off at once *)
+HardStop := Manual OR SelBoth OR NOT Estop OR NOT Mains;
+(* rung 33: mains-stable timer *)
+tmMains(IN := Mains, PT := DINT_TO_TIME(INT_TO_DINT(ParMainsStable) * 100));
+(* rung 34: mains stable *)
+MainsStable := tmMains.Q;
+(* rung 35: reset button pressed *)
+IF FirstScan THEN
+    rt35_0(CLK := Reset);
+END_IF;
+rt35_0(CLK := Reset);
+ResetPulse := rt35_0.Q;
+(* rung 36: fault 1: Emergency stop *)
 IF NOT Estop THEN
     Fault1 := TRUE;
 END_IF;
-(* rung 34: fault 1: condition still present *)
+(* rung 37: fault 1: condition still present *)
 Fault1Present := NOT Estop;
-(* rung 35: fault 1: cleared by reset *)
+(* rung 38: fault 1: cleared by reset *)
 IF ResetPulse AND NOT Fault1Present THEN
     Fault1 := FALSE;
 END_IF;
-(* rung 36: fault 2: Thermal overload *)
+(* rung 39: fault 2: Thermal overload *)
 IF Overload THEN
     Fault2 := TRUE;
 END_IF;
-(* rung 37: fault 2: condition still present *)
+(* rung 40: fault 2: condition still present *)
 Fault2Present := Overload;
-(* rung 38: fault 2: cleared by reset *)
+(* rung 41: fault 2: cleared by reset *)
 IF ResetPulse AND NOT Fault2Present THEN
     Fault2 := FALSE;
 END_IF;
-(* rung 39: fault 5: selector both on (not latched) *)
+(* rung 42: fault 5: selector both on (not latched) *)
 Fault5 := SelBoth;
-(* rung 40: pool: button pressed (AUTO only) *)
+(* rung 43: pool: button pressed (AUTO only) *)
 IF FirstScan THEN
-    rt40_0(CLK := PoolBtn);
+    rt43_0(CLK := PoolBtn);
 END_IF;
-rt40_0(CLK := PoolBtn);
-PoolPress := rt40_0.Q AND Auto AND Estop;
-(* rung 41: pool: press while running *)
+rt43_0(CLK := PoolBtn);
+PoolPress := rt43_0.Q AND Auto AND Estop;
+(* rung 44: pool: press while running *)
 PoolPressOff := PoolPress AND ReqPool;
-(* rung 42: pool: start request *)
+(* rung 45: pool: start request *)
 IF PoolPress AND NOT ReqPool THEN
     ReqPool := TRUE;
 END_IF;
-(* rung 43: pool: count run minutes *)
+(* rung 46: pool: count run minutes *)
 IF FirstScan THEN
-    rt43_0(CLK := Clock1min);
+    rt46_0(CLK := Clock1min);
 END_IF;
-rt43_0(CLK := Clock1min);
-IF (StatePool = 3) AND rt43_0.Q THEN
+rt46_0(CLK := Clock1min);
+IF (StatePool = 3) AND rt46_0.Q THEN
     FillMinPool := FillMinPool + 1;
 END_IF;
-(* rung 44: pool: run minutes reset *)
+(* rung 47: pool: run minutes reset *)
 IF NOT ReqPool THEN
     FillMinPool := 0;
 END_IF;
-(* rung 45: pool: request ends (press, max time, mode, mains, e-stop, dry well, lockout, pool fault) *)
+(* rung 48: pool: request ends (press, max time, mode, mains, e-stop, dry well, lockout, pool fault) *)
 IF PoolPressOff OR (FillMinPool >= ParPoolMaxRun) OR NOT Auto OR NOT Mains OR NOT Estop OR DryEvent OR (StatePump = 9) OR ZoneFaultPool THEN
     ReqPool := FALSE;
 END_IF;
-(* rung 46: pool has priority: tanks yield *)
+(* rung 49: pool has priority: tanks yield *)
 TanksMasked := ReqPool;
-(* rung 47: water moving: pump switch if installed, else the pipe switch of an open valve *)
+(* rung 50: water moving: pump switch if installed, else the pipe switch of an open valve *)
 WaterMoving := (ParPumpFlowSwitchInstalled = 1) AND FlowPump OR (ParPumpFlowSwitchInstalled = 0) AND (ParIrrFlowSwitchInstalled = 1) AND CmdValveIrr AND FlowIrr OR (ParPumpFlowSwitchInstalled = 0) AND CmdValveHome AND FlowHome OR (ParPumpFlowSwitchInstalled = 0) AND (ParPoolFlowSwitchInstalled = 1) AND CmdValvePool AND FlowPool;
-(* rung 48: dry-well check active: pump switch installed, or an open valve has a pipe switch *)
+(* rung 51: dry-well check active: pump switch installed, or an open valve has a pipe switch *)
 FlowCheck := (ParPumpFlowSwitchInstalled = 1) OR (ParIrrFlowSwitchInstalled = 1) AND KeepIrr OR KeepHome OR (ParPoolFlowSwitchInstalled = 1) AND KeepPool;
-(* rung 49: irr: float on debounce *)
+(* rung 52: irr: float on debounce *)
 tmFloatOnIrr(IN := FloatIrr, PT := DINT_TO_TIME(INT_TO_DINT(ParFloatDebounce) * 100));
-(* rung 50: irr: float off debounce *)
+(* rung 53: irr: float off debounce *)
 tmFloatOffIrr(IN := NOT FloatIrr, PT := DINT_TO_TIME(INT_TO_DINT(ParFloatDebounce) * 100));
-(* rung 51: irr: float calls *)
+(* rung 54: irr: float calls *)
 IF tmFloatOnIrr.Q THEN
     FloatDbIrr := TRUE;
 END_IF;
-(* rung 52: irr: float satisfied *)
+(* rung 55: irr: float satisfied *)
 IF tmFloatOffIrr.Q THEN
     FloatDbIrr := FALSE;
 END_IF;
-(* rung 53: irr: count refill minutes *)
-IF FirstScan THEN
-    rt53_0(CLK := Clock1min);
-END_IF;
-rt53_0(CLK := Clock1min);
-IF FloatDbIrr AND NOT ReqIrr AND rt53_0.Q THEN
-    RefillMinIrr := RefillMinIrr + 1;
-END_IF;
-(* rung 54: irr: refill count reset *)
-IF NOT FloatDbIrr THEN
-    RefillMinIrr := 0;
-END_IF;
-(* rung 55: irr: request after refill delay, or at once if the pump already runs *)
-IF FloatDbIrr AND ((RefillMinIrr >= ParRefillDelayIrr) OR PumpOn) THEN
-    ReqIrr := TRUE;
-END_IF;
-(* rung 56: irr: count overrun minutes *)
+(* rung 56: irr: count refill minutes *)
 IF FirstScan THEN
     rt56_0(CLK := Clock1min);
 END_IF;
 rt56_0(CLK := Clock1min);
-IF NOT FloatDbIrr AND ReqIrr AND rt56_0.Q THEN
+IF FloatDbIrr AND NOT ReqIrr AND rt56_0.Q THEN
+    RefillMinIrr := RefillMinIrr + 1;
+END_IF;
+(* rung 57: irr: refill count reset *)
+IF NOT FloatDbIrr THEN
+    RefillMinIrr := 0;
+END_IF;
+(* rung 58: irr: request after refill delay, or at once if the pump already runs *)
+IF FloatDbIrr AND ((RefillMinIrr >= ParRefillDelayIrr) OR PumpOn) THEN
+    ReqIrr := TRUE;
+END_IF;
+(* rung 59: irr: count overrun minutes *)
+IF FirstScan THEN
+    rt59_0(CLK := Clock1min);
+END_IF;
+rt59_0(CLK := Clock1min);
+IF NOT FloatDbIrr AND ReqIrr AND rt59_0.Q THEN
     OverrunMinIrr := OverrunMinIrr + 1;
 END_IF;
-(* rung 57: irr: overrun count reset *)
+(* rung 60: irr: overrun count reset *)
 IF FloatDbIrr THEN
     OverrunMinIrr := 0;
 END_IF;
-(* rung 58: irr: request ends after overrun *)
+(* rung 61: irr: request ends after overrun *)
 IF NOT FloatDbIrr AND (OverrunMinIrr >= ParOverrunIrr) THEN
     ReqIrr := FALSE;
 END_IF;
-(* rung 59: home: float on debounce *)
+(* rung 62: home: float on debounce *)
 tmFloatOnHome(IN := FloatHome, PT := DINT_TO_TIME(INT_TO_DINT(ParFloatDebounce) * 100));
-(* rung 60: home: float off debounce *)
+(* rung 63: home: float off debounce *)
 tmFloatOffHome(IN := NOT FloatHome, PT := DINT_TO_TIME(INT_TO_DINT(ParFloatDebounce) * 100));
-(* rung 61: home: float calls *)
+(* rung 64: home: float calls *)
 IF tmFloatOnHome.Q THEN
     FloatDbHome := TRUE;
 END_IF;
-(* rung 62: home: float satisfied *)
+(* rung 65: home: float satisfied *)
 IF tmFloatOffHome.Q THEN
     FloatDbHome := FALSE;
 END_IF;
-(* rung 63: home: count refill minutes *)
-IF FirstScan THEN
-    rt63_0(CLK := Clock1min);
-END_IF;
-rt63_0(CLK := Clock1min);
-IF FloatDbHome AND NOT ReqHome AND rt63_0.Q THEN
-    RefillMinHome := RefillMinHome + 1;
-END_IF;
-(* rung 64: home: refill count reset *)
-IF NOT FloatDbHome THEN
-    RefillMinHome := 0;
-END_IF;
-(* rung 65: home: request after refill delay, or at once if the pump already runs *)
-IF FloatDbHome AND ((RefillMinHome >= ParRefillDelayHome) OR PumpOn) THEN
-    ReqHome := TRUE;
-END_IF;
-(* rung 66: home: count overrun minutes *)
+(* rung 66: home: count refill minutes *)
 IF FirstScan THEN
     rt66_0(CLK := Clock1min);
 END_IF;
 rt66_0(CLK := Clock1min);
-IF NOT FloatDbHome AND ReqHome AND rt66_0.Q THEN
+IF FloatDbHome AND NOT ReqHome AND rt66_0.Q THEN
+    RefillMinHome := RefillMinHome + 1;
+END_IF;
+(* rung 67: home: refill count reset *)
+IF NOT FloatDbHome THEN
+    RefillMinHome := 0;
+END_IF;
+(* rung 68: home: request after refill delay, or at once if the pump already runs *)
+IF FloatDbHome AND ((RefillMinHome >= ParRefillDelayHome) OR PumpOn) THEN
+    ReqHome := TRUE;
+END_IF;
+(* rung 69: home: count overrun minutes *)
+IF FirstScan THEN
+    rt69_0(CLK := Clock1min);
+END_IF;
+rt69_0(CLK := Clock1min);
+IF NOT FloatDbHome AND ReqHome AND rt69_0.Q THEN
     OverrunMinHome := OverrunMinHome + 1;
 END_IF;
-(* rung 67: home: overrun count reset *)
+(* rung 70: home: overrun count reset *)
 IF FloatDbHome THEN
     OverrunMinHome := 0;
 END_IF;
-(* rung 68: home: request ends after overrun *)
+(* rung 71: home: request ends after overrun *)
 IF NOT FloatDbHome AND (OverrunMinHome >= ParOverrunHome) THEN
     ReqHome := FALSE;
 END_IF;
-(* rung 69: irr: pipe flow must appear *)
+(* rung 72: irr: pipe flow must appear *)
 tmPipeProveIrr(IN := (StateIrr = 2) AND (ParIrrFlowSwitchInstalled = 1) AND NOT FlowIrr, PT := DINT_TO_TIME(INT_TO_DINT(ParFlowProve) * 100));
-(* rung 70: irr: pipe flow lost while water moves elsewhere *)
+(* rung 73: irr: pipe flow lost while water moves elsewhere *)
 tmPipeLossIrr(IN := (StateIrr = 3) AND (ParIrrFlowSwitchInstalled = 1) AND NOT FlowIrr AND WaterMoving, PT := DINT_TO_TIME(INT_TO_DINT(ParFlowLoss) * 100));
-(* rung 71: fault 7: Irrigation pipe no flow *)
+(* rung 74: fault 7: Irrigation pipe no flow *)
 IF tmPipeProveIrr.Q AND FlowProven OR tmPipeLossIrr.Q THEN
     Fault7 := TRUE;
 END_IF;
-(* rung 72: fault 7: condition still present *)
+(* rung 75: fault 7: condition still present *)
 Fault7Present := tmPipeProveIrr.Q OR tmPipeLossIrr.Q;
-(* rung 73: fault 7: cleared by reset *)
+(* rung 76: fault 7: cleared by reset *)
 IF ResetPulse AND NOT Fault7Present THEN
     Fault7 := FALSE;
 END_IF;
-(* rung 74: irr: count fill minutes *)
+(* rung 77: irr: count fill minutes *)
 IF FirstScan THEN
-    rt74_0(CLK := Clock1min);
+    rt77_0(CLK := Clock1min);
 END_IF;
-rt74_0(CLK := Clock1min);
-IF (StateIrr = 3) AND rt74_0.Q THEN
+rt77_0(CLK := Clock1min);
+IF (StateIrr = 3) AND rt77_0.Q THEN
     FillMinIrr := FillMinIrr + 1;
 END_IF;
-(* rung 75: irr: fill minutes reset *)
+(* rung 78: irr: fill minutes reset *)
 IF (StateIrr <> 3) THEN
     FillMinIrr := 0;
 END_IF;
-(* rung 76: fault 9: Irrigation fill timeout *)
+(* rung 79: fault 9: Irrigation fill timeout *)
 IF (StateIrr = 3) AND (FillMinIrr >= ParFillTimeoutIrr) THEN
     Fault9 := TRUE;
 END_IF;
-(* rung 77: fault 9: condition still present *)
+(* rung 80: fault 9: condition still present *)
 Fault9Present := NOT TRUE;
-(* rung 78: fault 9: cleared by reset *)
+(* rung 81: fault 9: cleared by reset *)
 IF ResetPulse AND NOT Fault9Present THEN
     Fault9 := FALSE;
 END_IF;
-(* rung 79: irr: zone fault latched *)
+(* rung 82: irr: zone fault latched *)
 ZoneFaultIrr := Fault7 OR Fault9;
-(* rung 80: irr: request allowed now *)
+(* rung 83: irr: request allowed now *)
 WantIrr := ReqIrr AND Auto AND NOT HardStop AND NOT ZonesBlocked AND NOT ZoneFaultIrr AND NOT TanksMasked;
-(* rung 81: irr: flow proof *)
+(* rung 84: irr: flow proof *)
 ProofIrr := (ParIrrFlowSwitchInstalled = 1) AND FlowIrr OR (ParIrrFlowSwitchInstalled = 0) AND (ParPumpFlowSwitchInstalled = 1) AND FlowPump OR (ParIrrFlowSwitchInstalled = 0) AND (ParPumpFlowSwitchInstalled = 0) AND PumpRunning;
-(* rung 82: irr: IDLE -> OPENING *)
+(* rung 85: irr: IDLE -> OPENING *)
 IF (StateIrr = 0) AND WantIrr THEN
     StateIrr := 1;
 END_IF;
-(* rung 83: irr: OPENING -> PROVING (valve open, pump running) *)
+(* rung 86: irr: OPENING -> PROVING (valve open, pump running) *)
 IF (StateIrr = 1) AND ValveEstIrr AND PumpRunning THEN
     StateIrr := 2;
 END_IF;
-(* rung 84: irr: PROVING -> FILLING *)
+(* rung 87: irr: PROVING -> FILLING *)
 IF (StateIrr = 2) AND ProofIrr THEN
     StateIrr := 3;
 END_IF;
-(* rung 85: irr: request gone -> CLOSING *)
+(* rung 88: irr: request gone -> CLOSING *)
 IF ((StateIrr = 1) OR (StateIrr = 2) OR (StateIrr = 3)) AND NOT WantIrr THEN
     StateIrr := 4;
 END_IF;
-(* rung 86: irr: request back while closing *)
+(* rung 89: irr: request back while closing *)
 IF (StateIrr = 4) AND WantIrr THEN
     StateIrr := 1;
 END_IF;
-(* rung 87: irr: another valve stays open, or pump stopped for the close delay and the contactor really open (or welded fault holds the pool valve open) *)
+(* rung 90: irr: another valve stays open, or pump stopped for the close delay and the contactor really open (or welded fault holds the pool valve open) *)
 CloseOkIrr := KeepHome OR KeepPool OR NOT PumpOn AND PumpStoppedForClose AND (NOT ContactorAux OR Fault4);
-(* rung 88: irr: CLOSING -> IDLE *)
+(* rung 91: irr: CLOSING -> IDLE *)
 IF (StateIrr = 4) AND CloseOkIrr AND NOT ZoneFaultIrr THEN
     StateIrr := 0;
 END_IF;
-(* rung 89: irr: CLOSING -> FAULT *)
+(* rung 92: irr: CLOSING -> FAULT *)
 IF (StateIrr = 4) AND CloseOkIrr AND ZoneFaultIrr THEN
     StateIrr := 9;
 END_IF;
-(* rung 90: irr: fault cleared by reset -> IDLE *)
+(* rung 93: irr: fault cleared by reset -> IDLE *)
 IF (StateIrr = 9) AND NOT ZoneFaultIrr THEN
     StateIrr := 0;
 END_IF;
-(* rung 91: irr: valve command *)
+(* rung 94: irr: valve command *)
 CmdValveIrr := (StateIrr = 1) OR (StateIrr = 2) OR (StateIrr = 3) OR (StateIrr = 4);
-(* rung 92: irr: valve-open delay *)
+(* rung 95: irr: valve-open delay *)
 tmValveEstIrr(IN := CmdValveIrr, PT := DINT_TO_TIME(INT_TO_DINT(ParValveOpenDelay) * 100));
-(* rung 93: irr: valve established *)
+(* rung 96: irr: valve established *)
 ValveEstIrr := tmValveEstIrr.Q;
-(* rung 94: irr: valve established and staying open *)
+(* rung 97: irr: valve established and staying open *)
 KeepIrr := ValveEstIrr AND ((StateIrr = 1) OR (StateIrr = 2) OR (StateIrr = 3));
-(* rung 95: home: pipe flow must appear *)
+(* rung 98: home: pipe flow must appear *)
 tmPipeProveHome(IN := (StateHome = 2) AND TRUE AND NOT FlowHome, PT := DINT_TO_TIME(INT_TO_DINT(ParFlowProve) * 100));
-(* rung 96: home: pipe flow lost while water moves elsewhere *)
+(* rung 99: home: pipe flow lost while water moves elsewhere *)
 tmPipeLossHome(IN := (StateHome = 3) AND TRUE AND NOT FlowHome AND WaterMoving, PT := DINT_TO_TIME(INT_TO_DINT(ParFlowLoss) * 100));
-(* rung 97: fault 8: Home pipe no flow *)
+(* rung 100: fault 8: Home pipe no flow *)
 IF tmPipeProveHome.Q AND FlowProven OR tmPipeLossHome.Q THEN
     Fault8 := TRUE;
 END_IF;
-(* rung 98: fault 8: condition still present *)
+(* rung 101: fault 8: condition still present *)
 Fault8Present := tmPipeProveHome.Q OR tmPipeLossHome.Q;
-(* rung 99: fault 8: cleared by reset *)
+(* rung 102: fault 8: cleared by reset *)
 IF ResetPulse AND NOT Fault8Present THEN
     Fault8 := FALSE;
 END_IF;
-(* rung 100: home: count fill minutes *)
+(* rung 103: home: count fill minutes *)
 IF FirstScan THEN
-    rt100_0(CLK := Clock1min);
+    rt103_0(CLK := Clock1min);
 END_IF;
-rt100_0(CLK := Clock1min);
-IF (StateHome = 3) AND rt100_0.Q THEN
+rt103_0(CLK := Clock1min);
+IF (StateHome = 3) AND rt103_0.Q THEN
     FillMinHome := FillMinHome + 1;
 END_IF;
-(* rung 101: home: fill minutes reset *)
+(* rung 104: home: fill minutes reset *)
 IF (StateHome <> 3) THEN
     FillMinHome := 0;
 END_IF;
-(* rung 102: fault 10: Home fill timeout *)
+(* rung 105: fault 10: Home fill timeout *)
 IF (StateHome = 3) AND (FillMinHome >= ParFillTimeoutHome) THEN
     Fault10 := TRUE;
 END_IF;
-(* rung 103: fault 10: condition still present *)
+(* rung 106: fault 10: condition still present *)
 Fault10Present := NOT TRUE;
-(* rung 104: fault 10: cleared by reset *)
+(* rung 107: fault 10: cleared by reset *)
 IF ResetPulse AND NOT Fault10Present THEN
     Fault10 := FALSE;
 END_IF;
-(* rung 105: home: zone fault latched *)
+(* rung 108: home: zone fault latched *)
 ZoneFaultHome := Fault8 OR Fault10;
-(* rung 106: home: request allowed now *)
+(* rung 109: home: request allowed now *)
 WantHome := ReqHome AND Auto AND NOT HardStop AND NOT ZonesBlocked AND NOT ZoneFaultHome AND NOT TanksMasked;
-(* rung 107: home: flow proof *)
+(* rung 110: home: flow proof *)
 ProofHome := FlowHome;
-(* rung 108: home: IDLE -> OPENING *)
+(* rung 111: home: IDLE -> OPENING *)
 IF (StateHome = 0) AND WantHome THEN
     StateHome := 1;
 END_IF;
-(* rung 109: home: OPENING -> PROVING (valve open, pump running) *)
+(* rung 112: home: OPENING -> PROVING (valve open, pump running) *)
 IF (StateHome = 1) AND ValveEstHome AND PumpRunning THEN
     StateHome := 2;
 END_IF;
-(* rung 110: home: PROVING -> FILLING *)
+(* rung 113: home: PROVING -> FILLING *)
 IF (StateHome = 2) AND ProofHome THEN
     StateHome := 3;
 END_IF;
-(* rung 111: home: request gone -> CLOSING *)
+(* rung 114: home: request gone -> CLOSING *)
 IF ((StateHome = 1) OR (StateHome = 2) OR (StateHome = 3)) AND NOT WantHome THEN
     StateHome := 4;
 END_IF;
-(* rung 112: home: request back while closing *)
+(* rung 115: home: request back while closing *)
 IF (StateHome = 4) AND WantHome THEN
     StateHome := 1;
 END_IF;
-(* rung 113: home: another valve stays open, or pump stopped for the close delay and the contactor really open (or welded fault holds the pool valve open) *)
+(* rung 116: home: another valve stays open, or pump stopped for the close delay and the contactor really open (or welded fault holds the pool valve open) *)
 CloseOkHome := KeepIrr OR KeepPool OR NOT PumpOn AND PumpStoppedForClose AND (NOT ContactorAux OR Fault4);
-(* rung 114: home: CLOSING -> IDLE *)
+(* rung 117: home: CLOSING -> IDLE *)
 IF (StateHome = 4) AND CloseOkHome AND NOT ZoneFaultHome THEN
     StateHome := 0;
 END_IF;
-(* rung 115: home: CLOSING -> FAULT *)
+(* rung 118: home: CLOSING -> FAULT *)
 IF (StateHome = 4) AND CloseOkHome AND ZoneFaultHome THEN
     StateHome := 9;
 END_IF;
-(* rung 116: home: fault cleared by reset -> IDLE *)
+(* rung 119: home: fault cleared by reset -> IDLE *)
 IF (StateHome = 9) AND NOT ZoneFaultHome THEN
     StateHome := 0;
 END_IF;
-(* rung 117: home: valve command *)
+(* rung 120: home: valve command *)
 CmdValveHome := (StateHome = 1) OR (StateHome = 2) OR (StateHome = 3) OR (StateHome = 4);
-(* rung 118: home: valve-open delay *)
+(* rung 121: home: valve-open delay *)
 tmValveEstHome(IN := CmdValveHome, PT := DINT_TO_TIME(INT_TO_DINT(ParValveOpenDelay) * 100));
-(* rung 119: home: valve established *)
+(* rung 122: home: valve established *)
 ValveEstHome := tmValveEstHome.Q;
-(* rung 120: home: valve established and staying open *)
+(* rung 123: home: valve established and staying open *)
 KeepHome := ValveEstHome AND ((StateHome = 1) OR (StateHome = 2) OR (StateHome = 3));
-(* rung 121: pool: pipe flow must appear *)
+(* rung 124: pool: pipe flow must appear *)
 tmPipeProvePool(IN := (StatePool = 2) AND (ParPoolFlowSwitchInstalled = 1) AND NOT FlowPool, PT := DINT_TO_TIME(INT_TO_DINT(ParFlowProve) * 100));
-(* rung 122: pool: pipe flow lost while water moves elsewhere *)
+(* rung 125: pool: pipe flow lost while water moves elsewhere *)
 tmPipeLossPool(IN := (StatePool = 3) AND (ParPoolFlowSwitchInstalled = 1) AND NOT FlowPool AND WaterMoving, PT := DINT_TO_TIME(INT_TO_DINT(ParFlowLoss) * 100));
-(* rung 123: fault 11: Pool pipe no flow *)
+(* rung 126: fault 11: Pool pipe no flow *)
 IF tmPipeProvePool.Q AND FlowProven OR tmPipeLossPool.Q THEN
     Fault11 := TRUE;
 END_IF;
-(* rung 124: fault 11: condition still present *)
+(* rung 127: fault 11: condition still present *)
 Fault11Present := tmPipeProvePool.Q OR tmPipeLossPool.Q;
-(* rung 125: fault 11: cleared by reset *)
+(* rung 128: fault 11: cleared by reset *)
 IF ResetPulse AND NOT Fault11Present THEN
     Fault11 := FALSE;
 END_IF;
-(* rung 126: pool: zone fault latched *)
+(* rung 129: pool: zone fault latched *)
 ZoneFaultPool := Fault11;
-(* rung 127: pool: request allowed now *)
+(* rung 130: pool: request allowed now *)
 WantPool := ReqPool AND Auto AND NOT HardStop AND NOT ZonesBlocked AND NOT ZoneFaultPool;
-(* rung 128: pool: flow proof *)
+(* rung 131: pool: flow proof *)
 ProofPool := (ParPoolFlowSwitchInstalled = 1) AND FlowPool OR (ParPoolFlowSwitchInstalled = 0) AND (ParPumpFlowSwitchInstalled = 1) AND FlowPump OR (ParPoolFlowSwitchInstalled = 0) AND (ParPumpFlowSwitchInstalled = 0) AND PumpRunning;
-(* rung 129: pool: IDLE -> OPENING *)
+(* rung 132: pool: IDLE -> OPENING *)
 IF (StatePool = 0) AND WantPool THEN
     StatePool := 1;
 END_IF;
-(* rung 130: pool: OPENING -> PROVING (valve open, pump running) *)
+(* rung 133: pool: OPENING -> PROVING (valve open, pump running) *)
 IF (StatePool = 1) AND ValveEstPool AND PumpRunning THEN
     StatePool := 2;
 END_IF;
-(* rung 131: pool: PROVING -> FILLING *)
+(* rung 134: pool: PROVING -> FILLING *)
 IF (StatePool = 2) AND ProofPool THEN
     StatePool := 3;
 END_IF;
-(* rung 132: pool: request gone -> CLOSING *)
+(* rung 135: pool: request gone -> CLOSING *)
 IF ((StatePool = 1) OR (StatePool = 2) OR (StatePool = 3)) AND NOT WantPool THEN
     StatePool := 4;
 END_IF;
-(* rung 133: pool: request back while closing *)
+(* rung 136: pool: request back while closing *)
 IF (StatePool = 4) AND WantPool THEN
     StatePool := 1;
 END_IF;
-(* rung 134: pool: another valve stays open, or pump stopped for the close delay and the contactor really open (or welded fault holds the pool valve open) *)
+(* rung 137: pool: another valve stays open, or pump stopped for the close delay and the contactor really open (or welded fault holds the pool valve open) *)
 CloseOkPool := KeepIrr OR KeepHome OR NOT PumpOn AND PumpStoppedForClose AND (NOT ContactorAux OR Fault4);
-(* rung 135: pool: CLOSING -> IDLE *)
+(* rung 138: pool: CLOSING -> IDLE *)
 IF (StatePool = 4) AND CloseOkPool AND NOT ZoneFaultPool THEN
     StatePool := 0;
 END_IF;
-(* rung 136: pool: CLOSING -> FAULT *)
+(* rung 139: pool: CLOSING -> FAULT *)
 IF (StatePool = 4) AND CloseOkPool AND ZoneFaultPool THEN
     StatePool := 9;
 END_IF;
-(* rung 137: pool: fault cleared by reset -> IDLE *)
+(* rung 140: pool: fault cleared by reset -> IDLE *)
 IF (StatePool = 9) AND NOT ZoneFaultPool THEN
     StatePool := 0;
 END_IF;
-(* rung 138: pool: valve command *)
+(* rung 141: pool: valve command *)
 CmdValvePool := (StatePool = 1) OR (StatePool = 2) OR (StatePool = 3) OR (StatePool = 4);
-(* rung 139: pool: valve-open delay *)
+(* rung 142: pool: valve-open delay *)
 tmValveEstPool(IN := CmdValvePool, PT := DINT_TO_TIME(INT_TO_DINT(ParValveOpenDelay) * 100));
-(* rung 140: pool: valve established *)
+(* rung 143: pool: valve established *)
 ValveEstPool := tmValveEstPool.Q;
-(* rung 141: pool: valve established and staying open *)
+(* rung 144: pool: valve established and staying open *)
 KeepPool := ValveEstPool AND ((StatePool = 1) OR (StatePool = 2) OR (StatePool = 3));
-(* rung 142: contactor should have closed *)
+(* rung 145: contactor should have closed *)
 tmContactor(IN := CmdPump AND NOT ContactorAux AND Mains AND NOT Overload, PT := DINT_TO_TIME(INT_TO_DINT(ParContactorFeedback) * 100));
-(* rung 143: fault 3: Contactor did not close *)
+(* rung 146: fault 3: Contactor did not close *)
 IF tmContactor.Q THEN
     Fault3 := TRUE;
 END_IF;
-(* rung 144: fault 3: condition still present *)
+(* rung 147: fault 3: condition still present *)
 Fault3Present := tmContactor.Q;
-(* rung 145: fault 3: cleared by reset *)
+(* rung 148: fault 3: cleared by reset *)
 IF ResetPulse AND NOT Fault3Present THEN
     Fault3 := FALSE;
 END_IF;
-(* rung 146: contactor closed with coil off (not in MANUAL) *)
+(* rung 149: contactor closed with coil off (not in MANUAL) *)
 tmWelded(IN := (Auto OR Off) AND NOT CmdPump AND ContactorAux, PT := DINT_TO_TIME(INT_TO_DINT(ParWeldedCheck) * 100));
-(* rung 147: fault 4: Contactor welded *)
+(* rung 150: fault 4: Contactor welded *)
 IF tmWelded.Q THEN
     Fault4 := TRUE;
 END_IF;
-(* rung 148: fault 4: condition still present *)
+(* rung 151: fault 4: condition still present *)
 Fault4Present := tmWelded.Q;
-(* rung 149: fault 4: cleared by reset *)
+(* rung 152: fault 4: cleared by reset *)
 IF ResetPulse AND NOT Fault4Present THEN
     Fault4 := FALSE;
 END_IF;
-(* rung 150: faults that block the pump (codes 1-6) *)
+(* rung 153: faults that block the pump (codes 1-6) *)
 PumpBlock := Fault1 OR Fault2 OR Fault3 OR Fault4 OR Fault5 OR Fault6;
-(* rung 151: pump needed: a zone proving/filling, or opening with its valve established *)
+(* rung 154: pump needed: a zone proving/filling, or opening with its valve established *)
 PumpReq := (StateIrr = 2) OR (StateIrr = 3) OR (StateIrr = 1) AND (ValveEstIrr OR PumpOn) OR (StateHome = 2) OR (StateHome = 3) OR (StateHome = 1) AND (ValveEstHome OR PumpOn) OR (StatePool = 2) OR (StatePool = 3) OR (StatePool = 1) AND (ValveEstPool OR PumpOn);
-(* rung 152: power-up: no recent starts *)
+(* rung 155: power-up: no recent starts *)
 IF FirstScan THEN
     StartAge0 := 60;
     StartAge1 := 60;
@@ -775,139 +799,139 @@ IF FirstScan THEN
     StartAge8 := 60;
     StartAge9 := 60;
 END_IF;
-(* rung 153: age start #1 *)
-IF FirstScan THEN
-    rt153_0(CLK := Clock1min);
-END_IF;
-rt153_0(CLK := Clock1min);
-IF rt153_0.Q AND (StartAge0 < 60) THEN
-    StartAge0 := StartAge0 + 1;
-END_IF;
-(* rung 154: age start #2 *)
-IF FirstScan THEN
-    rt154_0(CLK := Clock1min);
-END_IF;
-rt154_0(CLK := Clock1min);
-IF rt154_0.Q AND (StartAge1 < 60) THEN
-    StartAge1 := StartAge1 + 1;
-END_IF;
-(* rung 155: age start #3 *)
-IF FirstScan THEN
-    rt155_0(CLK := Clock1min);
-END_IF;
-rt155_0(CLK := Clock1min);
-IF rt155_0.Q AND (StartAge2 < 60) THEN
-    StartAge2 := StartAge2 + 1;
-END_IF;
-(* rung 156: age start #4 *)
+(* rung 156: age start #1 *)
 IF FirstScan THEN
     rt156_0(CLK := Clock1min);
 END_IF;
 rt156_0(CLK := Clock1min);
-IF rt156_0.Q AND (StartAge3 < 60) THEN
-    StartAge3 := StartAge3 + 1;
+IF rt156_0.Q AND (StartAge0 < 60) THEN
+    StartAge0 := StartAge0 + 1;
 END_IF;
-(* rung 157: age start #5 *)
+(* rung 157: age start #2 *)
 IF FirstScan THEN
     rt157_0(CLK := Clock1min);
 END_IF;
 rt157_0(CLK := Clock1min);
-IF rt157_0.Q AND (StartAge4 < 60) THEN
-    StartAge4 := StartAge4 + 1;
+IF rt157_0.Q AND (StartAge1 < 60) THEN
+    StartAge1 := StartAge1 + 1;
 END_IF;
-(* rung 158: age start #6 *)
+(* rung 158: age start #3 *)
 IF FirstScan THEN
     rt158_0(CLK := Clock1min);
 END_IF;
 rt158_0(CLK := Clock1min);
-IF rt158_0.Q AND (StartAge5 < 60) THEN
-    StartAge5 := StartAge5 + 1;
+IF rt158_0.Q AND (StartAge2 < 60) THEN
+    StartAge2 := StartAge2 + 1;
 END_IF;
-(* rung 159: age start #7 *)
+(* rung 159: age start #4 *)
 IF FirstScan THEN
     rt159_0(CLK := Clock1min);
 END_IF;
 rt159_0(CLK := Clock1min);
-IF rt159_0.Q AND (StartAge6 < 60) THEN
-    StartAge6 := StartAge6 + 1;
+IF rt159_0.Q AND (StartAge3 < 60) THEN
+    StartAge3 := StartAge3 + 1;
 END_IF;
-(* rung 160: age start #8 *)
+(* rung 160: age start #5 *)
 IF FirstScan THEN
     rt160_0(CLK := Clock1min);
 END_IF;
 rt160_0(CLK := Clock1min);
-IF rt160_0.Q AND (StartAge7 < 60) THEN
-    StartAge7 := StartAge7 + 1;
+IF rt160_0.Q AND (StartAge4 < 60) THEN
+    StartAge4 := StartAge4 + 1;
 END_IF;
-(* rung 161: age start #9 *)
+(* rung 161: age start #6 *)
 IF FirstScan THEN
     rt161_0(CLK := Clock1min);
 END_IF;
 rt161_0(CLK := Clock1min);
-IF rt161_0.Q AND (StartAge8 < 60) THEN
-    StartAge8 := StartAge8 + 1;
+IF rt161_0.Q AND (StartAge5 < 60) THEN
+    StartAge5 := StartAge5 + 1;
 END_IF;
-(* rung 162: age start #10 *)
+(* rung 162: age start #7 *)
 IF FirstScan THEN
     rt162_0(CLK := Clock1min);
 END_IF;
 rt162_0(CLK := Clock1min);
-IF rt162_0.Q AND (StartAge9 < 60) THEN
+IF rt162_0.Q AND (StartAge6 < 60) THEN
+    StartAge6 := StartAge6 + 1;
+END_IF;
+(* rung 163: age start #8 *)
+IF FirstScan THEN
+    rt163_0(CLK := Clock1min);
+END_IF;
+rt163_0(CLK := Clock1min);
+IF rt163_0.Q AND (StartAge7 < 60) THEN
+    StartAge7 := StartAge7 + 1;
+END_IF;
+(* rung 164: age start #9 *)
+IF FirstScan THEN
+    rt164_0(CLK := Clock1min);
+END_IF;
+rt164_0(CLK := Clock1min);
+IF rt164_0.Q AND (StartAge8 < 60) THEN
+    StartAge8 := StartAge8 + 1;
+END_IF;
+(* rung 165: age start #10 *)
+IF FirstScan THEN
+    rt165_0(CLK := Clock1min);
+END_IF;
+rt165_0(CLK := Clock1min);
+IF rt165_0.Q AND (StartAge9 < 60) THEN
     StartAge9 := StartAge9 + 1;
 END_IF;
-(* rung 163: count starts in the last hour *)
+(* rung 166: count starts in the last hour *)
 IF TRUE THEN
     StartsLastHour := 0;
 END_IF;
-(* rung 164: start #1 within the hour *)
+(* rung 167: start #1 within the hour *)
 IF (StartAge0 < 60) THEN
     StartsLastHour := StartsLastHour + 1;
 END_IF;
-(* rung 165: start #2 within the hour *)
+(* rung 168: start #2 within the hour *)
 IF (StartAge1 < 60) THEN
     StartsLastHour := StartsLastHour + 1;
 END_IF;
-(* rung 166: start #3 within the hour *)
+(* rung 169: start #3 within the hour *)
 IF (StartAge2 < 60) THEN
     StartsLastHour := StartsLastHour + 1;
 END_IF;
-(* rung 167: start #4 within the hour *)
+(* rung 170: start #4 within the hour *)
 IF (StartAge3 < 60) THEN
     StartsLastHour := StartsLastHour + 1;
 END_IF;
-(* rung 168: start #5 within the hour *)
+(* rung 171: start #5 within the hour *)
 IF (StartAge4 < 60) THEN
     StartsLastHour := StartsLastHour + 1;
 END_IF;
-(* rung 169: start #6 within the hour *)
+(* rung 172: start #6 within the hour *)
 IF (StartAge5 < 60) THEN
     StartsLastHour := StartsLastHour + 1;
 END_IF;
-(* rung 170: start #7 within the hour *)
+(* rung 173: start #7 within the hour *)
 IF (StartAge6 < 60) THEN
     StartsLastHour := StartsLastHour + 1;
 END_IF;
-(* rung 171: start #8 within the hour *)
+(* rung 174: start #8 within the hour *)
 IF (StartAge7 < 60) THEN
     StartsLastHour := StartsLastHour + 1;
 END_IF;
-(* rung 172: start #9 within the hour *)
+(* rung 175: start #9 within the hour *)
 IF (StartAge8 < 60) THEN
     StartsLastHour := StartsLastHour + 1;
 END_IF;
-(* rung 173: start #10 within the hour *)
+(* rung 176: start #10 within the hour *)
 IF (StartAge9 < 60) THEN
     StartsLastHour := StartsLastHour + 1;
 END_IF;
-(* rung 174: starts per hour below the limit *)
+(* rung 177: starts per hour below the limit *)
 StartsOk := (StartsLastHour < ParMaxStartsPerHour);
-(* rung 175: minimum off timer *)
+(* rung 178: minimum off timer *)
 tmMinOff(IN := NOT CmdPump, PT := DINT_TO_TIME(INT_TO_DINT(ParMinOff) * 100));
-(* rung 176: minimum off time satisfied *)
+(* rung 179: minimum off time satisfied *)
 OffTimeOk := tmMinOff.Q OR NOT EverRan;
-(* rung 177: start permitted *)
+(* rung 180: start permitted *)
 StartOk := Auto AND MainsStable AND NOT PumpBlock AND NOT HardStop AND OffTimeOk AND StartsOk;
-(* rung 178: pump OFF -> STARTING (record the start) *)
+(* rung 181: pump OFF -> STARTING (record the start) *)
 IF (StatePump = 0) AND PumpReq AND StartOk THEN
     StartAge9 := StartAge8;
     StartAge8 := StartAge7;
@@ -922,261 +946,291 @@ IF (StatePump = 0) AND PumpReq AND StartOk THEN
     EverRan := TRUE;
     StatePump := 1;
 END_IF;
-(* rung 179: pump STARTING -> RUNNING *)
+(* rung 182: pump STARTING -> RUNNING *)
 IF (StatePump = 1) AND ContactorAux THEN
     StatePump := 2;
 END_IF;
-(* rung 180: pump stop: no request or not AUTO *)
+(* rung 183: pump stop: no request or not AUTO *)
 IF ((StatePump = 1) OR (StatePump = 2)) AND (NOT PumpReq OR NOT Auto) THEN
     StatePump := 0;
 END_IF;
-(* rung 181: blocking fault -> LOCKOUT *)
+(* rung 184: blocking fault -> LOCKOUT *)
 IF PumpBlock AND (StatePump <> 9) THEN
     StatePump := 9;
 END_IF;
-(* rung 182: LOCKOUT cleared by reset -> OFF *)
+(* rung 185: LOCKOUT cleared by reset -> OFF *)
 IF (StatePump = 9) AND NOT PumpBlock THEN
     StatePump := 0;
 END_IF;
-(* rung 183: pump flow proven *)
+(* rung 186: pump flow proven *)
 IF (StatePump = 2) AND WaterMoving THEN
     FlowProven := TRUE;
 END_IF;
-(* rung 184: flow proof resets when not running or when no switch can see the water *)
+(* rung 187: flow proof resets when not running or when no switch can see the water *)
 IF (StatePump <> 2) OR NOT FlowCheck THEN
     FlowProven := FALSE;
 END_IF;
-(* rung 185: pump flow must appear *)
+(* rung 188: pump flow must appear *)
 tmFlowProve(IN := (StatePump = 2) AND FlowCheck AND NOT FlowProven, PT := DINT_TO_TIME(INT_TO_DINT(ParFlowProve) * 100));
-(* rung 186: pump flow lost *)
+(* rung 189: pump flow lost *)
 tmFlowLoss(IN := (StatePump = 2) AND FlowCheck AND FlowProven AND NOT WaterMoving, PT := DINT_TO_TIME(INT_TO_DINT(ParFlowLoss) * 100));
-(* rung 187: dry well: stop and wait *)
-Pwr := tmFlowProve.Q OR tmFlowLoss.Q;
+(* rung 190: surging: time one flow gap *)
+tmSurgeGap(IN := (StatePump = 2) AND FlowCheck AND FlowProven AND NOT WaterMoving, PT := DINT_TO_TIME(INT_TO_DINT(ParSurgeGapTime) * 100));
+(* rung 191: surging: count the gap *)
+IF FirstScan THEN
+    rt191_0(CLK := tmSurgeGap.Q);
+END_IF;
+rt191_0(CLK := tmSurgeGap.Q);
+IF rt191_0.Q THEN
+    SurgeGaps := SurgeGaps + 1;
+END_IF;
+(* rung 192: surging: window from the first gap *)
+tmSurgeWindow(IN := (SurgeGaps > 0), PT := DINT_TO_TIME(INT_TO_DINT(ParSurgeWindow) * 100));
+(* rung 193: surging: forget gaps after the window, or when not running / not checking *)
+IF tmSurgeWindow.Q OR (StatePump <> 2) OR NOT FlowCheck THEN
+    SurgeGaps := 0;
+END_IF;
+(* rung 194: stop cause: no water *)
+IF tmFlowProve.Q OR tmFlowLoss.Q THEN
+    SurgeStop := FALSE;
+END_IF;
+(* rung 195: stop cause: surging *)
+IF (SurgeGaps >= ParSurgeMaxGaps) THEN
+    SurgeStop := TRUE;
+END_IF;
+(* rung 196: dry well or surging: stop and wait *)
+Pwr := tmFlowProve.Q OR tmFlowLoss.Q OR (SurgeGaps >= ParSurgeMaxGaps);
 DryEvent := Pwr;
 IF Pwr THEN
     DryRetries := DryRetries + 1;
     StatePump := 3;
 END_IF;
-(* rung 188: fault 6: Dry well, lockout after retries *)
+(* rung 197: fault 6: Dry well, lockout after retries *)
 IF DryEvent AND (DryRetries >= ParDryMaxRetries) THEN
     Fault6 := TRUE;
 END_IF;
-(* rung 189: fault 6: condition still present *)
+(* rung 198: fault 6: condition still present *)
 Fault6Present := NOT TRUE;
-(* rung 190: fault 6: cleared by reset *)
+(* rung 199: fault 6: cleared by reset *)
 IF ResetPulse AND NOT Fault6Present THEN
     Fault6 := FALSE;
 END_IF;
-(* rung 191: dry well: too many retries -> LOCKOUT *)
+(* rung 200: dry well: too many retries -> LOCKOUT *)
 IF DryEvent AND (DryRetries >= ParDryMaxRetries) THEN
     StatePump := 9;
 END_IF;
-(* rung 192: dry-well retry delay *)
+(* rung 201: dry-well retry delay *)
 tmDryWait(IN := (StatePump = 3), PT := DINT_TO_TIME(INT_TO_DINT(ParDryRetryDelay) * 100));
-(* rung 193: dry well: retry allowed *)
+(* rung 202: dry well: retry allowed *)
 IF (StatePump = 3) AND tmDryWait.Q THEN
     StatePump := 0;
 END_IF;
-(* rung 194: info 20 *)
+(* rung 203: info 20 *)
 InfoDryWait := (StatePump = 3);
-(* rung 195: good-run timer *)
+(* rung 204: info 21 *)
+InfoSurge := (StatePump = 3) AND SurgeStop;
+(* rung 205: good-run timer *)
 tmGoodRun(IN := (StatePump = 2) AND WaterMoving, PT := DINT_TO_TIME(INT_TO_DINT(ParGoodRun) * 100));
-(* rung 196: good run or reset: clear dry-well count *)
+(* rung 206: good run or reset: clear dry-well count *)
 IF tmGoodRun.Q OR ResetPulse THEN
     DryRetries := 0;
 END_IF;
-(* rung 197: pump command *)
+(* rung 207: pump command *)
 Pwr := (StatePump = 1) OR (StatePump = 2);
 PumpOn := Pwr;
 CmdPump := Pwr;
-(* rung 198: pump running *)
+(* rung 208: pump running *)
 PumpRunning := (StatePump = 2);
-(* rung 199: pump unavailable: zones close and wait *)
+(* rung 209: pump unavailable: zones close and wait *)
 ZonesBlocked := (StatePump = 3) OR (StatePump = 9) OR PumpBlock;
-(* rung 200: pump-off timer *)
+(* rung 210: pump-off timer *)
 tmPumpOff(IN := NOT CmdPump, PT := DINT_TO_TIME(INT_TO_DINT(ParValveCloseDelay) * 100));
-(* rung 201: pump off for the valve-close delay *)
+(* rung 211: pump off for the valve-close delay *)
 PumpStoppedForClose := tmPumpOff.Q;
-(* rung 202: hard stop: every state to 0 *)
+(* rung 212: hard stop: every state to 0 *)
 IF HardStop THEN
     StateIrr := 0;
     StateHome := 0;
     StatePool := 0;
     StatePump := 0;
 END_IF;
-(* rung 203: reset: silence and acknowledge *)
+(* rung 213: reset: silence and acknowledge *)
 IF ResetPulse THEN
     BuzzerRequest := FALSE;
     Unack := FALSE;
 END_IF;
-(* rung 204: new fault 1: alarm *)
+(* rung 214: new fault 1: alarm *)
 IF FirstScan THEN
-    rt204_0(CLK := Fault1);
+    rt214_0(CLK := Fault1);
 END_IF;
-rt204_0(CLK := Fault1);
-IF rt204_0.Q THEN
-    BuzzerRequest := TRUE;
-    Unack := TRUE;
-END_IF;
-(* rung 205: new fault 2: alarm *)
-IF FirstScan THEN
-    rt205_0(CLK := Fault2);
-END_IF;
-rt205_0(CLK := Fault2);
-IF rt205_0.Q THEN
-    BuzzerRequest := TRUE;
-    Unack := TRUE;
-END_IF;
-(* rung 206: new fault 3: alarm *)
-IF FirstScan THEN
-    rt206_0(CLK := Fault3);
-END_IF;
-rt206_0(CLK := Fault3);
-IF rt206_0.Q THEN
-    BuzzerRequest := TRUE;
-    Unack := TRUE;
-END_IF;
-(* rung 207: new fault 4: alarm *)
-IF FirstScan THEN
-    rt207_0(CLK := Fault4);
-END_IF;
-rt207_0(CLK := Fault4);
-IF rt207_0.Q THEN
-    BuzzerRequest := TRUE;
-    Unack := TRUE;
-END_IF;
-(* rung 208: new fault 5: alarm *)
-IF FirstScan THEN
-    rt208_0(CLK := Fault5);
-END_IF;
-rt208_0(CLK := Fault5);
-IF rt208_0.Q THEN
-    BuzzerRequest := TRUE;
-    Unack := TRUE;
-END_IF;
-(* rung 209: new fault 6: alarm *)
-IF FirstScan THEN
-    rt209_0(CLK := Fault6);
-END_IF;
-rt209_0(CLK := Fault6);
-IF rt209_0.Q THEN
-    BuzzerRequest := TRUE;
-    Unack := TRUE;
-END_IF;
-(* rung 210: new fault 7: alarm *)
-IF FirstScan THEN
-    rt210_0(CLK := Fault7);
-END_IF;
-rt210_0(CLK := Fault7);
-IF rt210_0.Q THEN
-    BuzzerRequest := TRUE;
-    Unack := TRUE;
-END_IF;
-(* rung 211: new fault 8: alarm *)
-IF FirstScan THEN
-    rt211_0(CLK := Fault8);
-END_IF;
-rt211_0(CLK := Fault8);
-IF rt211_0.Q THEN
-    BuzzerRequest := TRUE;
-    Unack := TRUE;
-END_IF;
-(* rung 212: new fault 9: alarm *)
-IF FirstScan THEN
-    rt212_0(CLK := Fault9);
-END_IF;
-rt212_0(CLK := Fault9);
-IF rt212_0.Q THEN
-    BuzzerRequest := TRUE;
-    Unack := TRUE;
-END_IF;
-(* rung 213: new fault 10: alarm *)
-IF FirstScan THEN
-    rt213_0(CLK := Fault10);
-END_IF;
-rt213_0(CLK := Fault10);
-IF rt213_0.Q THEN
-    BuzzerRequest := TRUE;
-    Unack := TRUE;
-END_IF;
-(* rung 214: new fault 11: alarm *)
-IF FirstScan THEN
-    rt214_0(CLK := Fault11);
-END_IF;
-rt214_0(CLK := Fault11);
+rt214_0(CLK := Fault1);
 IF rt214_0.Q THEN
     BuzzerRequest := TRUE;
     Unack := TRUE;
 END_IF;
-(* rung 215: any fault *)
+(* rung 215: new fault 2: alarm *)
+IF FirstScan THEN
+    rt215_0(CLK := Fault2);
+END_IF;
+rt215_0(CLK := Fault2);
+IF rt215_0.Q THEN
+    BuzzerRequest := TRUE;
+    Unack := TRUE;
+END_IF;
+(* rung 216: new fault 3: alarm *)
+IF FirstScan THEN
+    rt216_0(CLK := Fault3);
+END_IF;
+rt216_0(CLK := Fault3);
+IF rt216_0.Q THEN
+    BuzzerRequest := TRUE;
+    Unack := TRUE;
+END_IF;
+(* rung 217: new fault 4: alarm *)
+IF FirstScan THEN
+    rt217_0(CLK := Fault4);
+END_IF;
+rt217_0(CLK := Fault4);
+IF rt217_0.Q THEN
+    BuzzerRequest := TRUE;
+    Unack := TRUE;
+END_IF;
+(* rung 218: new fault 5: alarm *)
+IF FirstScan THEN
+    rt218_0(CLK := Fault5);
+END_IF;
+rt218_0(CLK := Fault5);
+IF rt218_0.Q THEN
+    BuzzerRequest := TRUE;
+    Unack := TRUE;
+END_IF;
+(* rung 219: new fault 6: alarm *)
+IF FirstScan THEN
+    rt219_0(CLK := Fault6);
+END_IF;
+rt219_0(CLK := Fault6);
+IF rt219_0.Q THEN
+    BuzzerRequest := TRUE;
+    Unack := TRUE;
+END_IF;
+(* rung 220: new fault 7: alarm *)
+IF FirstScan THEN
+    rt220_0(CLK := Fault7);
+END_IF;
+rt220_0(CLK := Fault7);
+IF rt220_0.Q THEN
+    BuzzerRequest := TRUE;
+    Unack := TRUE;
+END_IF;
+(* rung 221: new fault 8: alarm *)
+IF FirstScan THEN
+    rt221_0(CLK := Fault8);
+END_IF;
+rt221_0(CLK := Fault8);
+IF rt221_0.Q THEN
+    BuzzerRequest := TRUE;
+    Unack := TRUE;
+END_IF;
+(* rung 222: new fault 9: alarm *)
+IF FirstScan THEN
+    rt222_0(CLK := Fault9);
+END_IF;
+rt222_0(CLK := Fault9);
+IF rt222_0.Q THEN
+    BuzzerRequest := TRUE;
+    Unack := TRUE;
+END_IF;
+(* rung 223: new fault 10: alarm *)
+IF FirstScan THEN
+    rt223_0(CLK := Fault10);
+END_IF;
+rt223_0(CLK := Fault10);
+IF rt223_0.Q THEN
+    BuzzerRequest := TRUE;
+    Unack := TRUE;
+END_IF;
+(* rung 224: new fault 11: alarm *)
+IF FirstScan THEN
+    rt224_0(CLK := Fault11);
+END_IF;
+rt224_0(CLK := Fault11);
+IF rt224_0.Q THEN
+    BuzzerRequest := TRUE;
+    Unack := TRUE;
+END_IF;
+(* rung 225: any fault *)
 AnyFault := Fault1 OR Fault2 OR Fault3 OR Fault4 OR Fault5 OR Fault6 OR Fault7 OR Fault8 OR Fault9 OR Fault10 OR Fault11;
-(* rung 216: fault code: none *)
+(* rung 226: fault code: none *)
 IF TRUE THEN
     FaultCode := 0;
 END_IF;
-(* rung 217: fault code: info 20 *)
+(* rung 227: fault code: info 20 *)
 IF InfoDryWait THEN
     FaultCode := 20;
 END_IF;
-(* rung 218: fault code 11 (lower codes overwrite) *)
+(* rung 228: fault code: info 21 *)
+IF InfoSurge THEN
+    FaultCode := 21;
+END_IF;
+(* rung 229: fault code 11 (lower codes overwrite) *)
 IF Fault11 THEN
     FaultCode := 11;
 END_IF;
-(* rung 219: fault code 10 (lower codes overwrite) *)
+(* rung 230: fault code 10 (lower codes overwrite) *)
 IF Fault10 THEN
     FaultCode := 10;
 END_IF;
-(* rung 220: fault code 9 (lower codes overwrite) *)
+(* rung 231: fault code 9 (lower codes overwrite) *)
 IF Fault9 THEN
     FaultCode := 9;
 END_IF;
-(* rung 221: fault code 8 (lower codes overwrite) *)
+(* rung 232: fault code 8 (lower codes overwrite) *)
 IF Fault8 THEN
     FaultCode := 8;
 END_IF;
-(* rung 222: fault code 7 (lower codes overwrite) *)
+(* rung 233: fault code 7 (lower codes overwrite) *)
 IF Fault7 THEN
     FaultCode := 7;
 END_IF;
-(* rung 223: fault code 6 (lower codes overwrite) *)
+(* rung 234: fault code 6 (lower codes overwrite) *)
 IF Fault6 THEN
     FaultCode := 6;
 END_IF;
-(* rung 224: fault code 5 (lower codes overwrite) *)
+(* rung 235: fault code 5 (lower codes overwrite) *)
 IF Fault5 THEN
     FaultCode := 5;
 END_IF;
-(* rung 225: fault code 4 (lower codes overwrite) *)
+(* rung 236: fault code 4 (lower codes overwrite) *)
 IF Fault4 THEN
     FaultCode := 4;
 END_IF;
-(* rung 226: fault code 3 (lower codes overwrite) *)
+(* rung 237: fault code 3 (lower codes overwrite) *)
 IF Fault3 THEN
     FaultCode := 3;
 END_IF;
-(* rung 227: fault code 2 (lower codes overwrite) *)
+(* rung 238: fault code 2 (lower codes overwrite) *)
 IF Fault2 THEN
     FaultCode := 2;
 END_IF;
-(* rung 228: fault code 1 (lower codes overwrite) *)
+(* rung 239: fault code 1 (lower codes overwrite) *)
 IF Fault1 THEN
     FaultCode := 1;
 END_IF;
-(* rung 229: slow blink timer, 4 s period *)
+(* rung 240: slow blink timer, 4 s period *)
 tmBlink(IN := NOT tmBlink.Q, PT := T#4000ms);
-(* rung 230: fault light: fast flash unacked, steady acked, slow blink info 20 *)
+(* rung 241: fault light: fast flash unacked, steady acked, slow blink info 20 *)
 Light := AnyFault AND Unack AND Clock1s OR AnyFault AND NOT Unack OR NOT AnyFault AND InfoDryWait AND (TIME_TO_DINT(tmBlink.ET) / 100 < 20);
-(* rung 231: output: contactor *)
+(* rung 242: output: contactor *)
 Contactor := CmdPump AND NOT HardStop;
-(* rung 232: output: irrigation valve *)
+(* rung 243: output: irrigation valve *)
 ValveIrr := CmdValveIrr AND NOT HardStop;
-(* rung 233: output: home valve *)
+(* rung 244: output: home valve *)
 ValveHome := CmdValveHome AND NOT HardStop;
-(* rung 234: output: pool valve (also forced open by a welded contactor) *)
+(* rung 245: output: pool valve (also forced open by a welded contactor) *)
 ValvePool := CmdValvePool AND NOT HardStop OR Fault4 AND NOT Manual;
-(* rung 235: output: buzzer *)
+(* rung 246: output: buzzer *)
 Buzzer := BuzzerRequest;
-(* rung 236: output: fault light *)
+(* rung 247: output: fault light *)
 FaultLight := Light;
 
 FirstScan := FALSE;

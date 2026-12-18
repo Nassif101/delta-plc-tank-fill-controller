@@ -28,6 +28,7 @@ F_TIMEOUT_IRR = 9
 F_TIMEOUT_HOME = 10
 F_FLOW_POOL = 11
 INFO_DRY_WAIT = 20
+INFO_SURGE = 21
 
 
 def K(n: int) -> str:

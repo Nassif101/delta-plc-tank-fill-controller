@@ -64,6 +64,11 @@ zone), **D101** (home), **D102** (pool), **D103** (pump), **D110** (fault code),
     fill (not a pool fill: that is not checked yet). The
     pump must stop 5 s after flow is lost (D103 = 3, code 20). Open it again: the pump retries
     after D510 (30 min by default; lower it for the test).
+
+    For the surging check, open and close it so that flow stops for 2 to 4 s at a time. The
+    pump must stop at the fifth gap (D103 = 3, code 21). D112 shows the gaps counted so far.
+    If code 21 appears in normal use although the well is full, a flow switch is chattering:
+    adjust the switch, or raise D523 or D524.
 11. **Valve fault.** If the plumbing allows, fill both tanks and isolate the home branch by
     hand. Fault **8** must appear about 25 s later (or 5 s if it was already filling), with the
     irrigation tank still filling.
@@ -88,6 +93,7 @@ zone), **D101** (home), **D102** (pool), **D103** (pump), **D110** (fault code),
 | D515 / D516 | Overrun irrigation / home | |
 | D517 / D518 | Fill timeout irrigation / home | |
 | D519 | Pool max run | |
+| D523 / D524 / D525 | Surging: gap length / number of gaps / window | |
 | D520 / D521 / D522 | Irrigation / pool / pump flow switch installed (1 / 0 / 0 for now) | |
 
 14. **Power-cycle the PLC** and check the values above were kept. If they reset to defaults,

@@ -53,8 +53,9 @@ STATE_IRR = _a("D100", "STATE_IRR", "Irrigation zone state (0 idle,1 opening,2 p
 STATE_HOME = _a("D101", "STATE_HOME", "Home zone state (same numbers)", "state")
 STATE_POOL = _a("D102", "STATE_POOL", "Pool zone state (same numbers)", "state")
 STATE_PUMP = _a("D103", "STATE_PUMP", "Pump state (0 off,1 starting,2 running,3 dry-well wait,9 lockout)", "state")
-FAULT_CODE = _a("D110", "FAULT_CODE", "Lowest active fault code (0 = none, 20 = dry well waiting to retry)", "state")
-DRY_RETRIES = _a("D111", "DRY_RETRIES", "Dry-well failures since last good run or reset", "state")
+FAULT_CODE = _a("D110", "FAULT_CODE", "Lowest active fault code (0 = none, 20 = dry well waiting to retry, 21 = surging well waiting to retry)", "state")
+DRY_RETRIES = _a("D111", "DRY_RETRIES", "Dry-well or surging stops since last good run or reset", "state")
+SURGE_GAPS = _a("D112", "SURGE_GAPS", "Flow gaps counted in the current window (D525)", "state")
 
 # ---- system / mode bits (M0–M99) ------------------------------------------------
 M_AUTO = _a("M0", "M_AUTO", "Mode AUTO", "system")
@@ -175,3 +176,7 @@ M_POOL_PRESS = _a("M142", "M_POOL_PRESS", "Pool button pressed in AUTO (one scan
 M_POOL_PRESS_OFF = _a("M143", "M_POOL_PRESS_OFF", "Pool button pressed while pool running (one scan)", "zone")
 M_WATER_MOVING = _a("M160", "M_WATER_MOVING", "Flow seen: pump switch if installed, else an open valve's pipe switch", "pump")
 M_FLOW_CHECK = _a("M161", "M_FLOW_CHECK", "An installed flow switch can see the water now: dry-well check active", "pump")
+T_SURGE_GAP = _a("T48", "T_SURGE_GAP", "Flow gap timer (D523)", "pump")
+T_SURGE_WINDOW = _a("T49", "T_SURGE_WINDOW", "Gap-counting window timer (D525)", "pump")
+M_SURGE_STOP = _a("M162", "M_SURGE_STOP", "The last dry-well stop was caused by surging flow", "pump")
+M_INFO_SURGE = _a("M221", "M_INFO_SURGE", "Info 21: surging well, waiting to retry", "fault")

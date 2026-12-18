@@ -25,7 +25,7 @@ ZONE_STATES = [(S.IDLE, "IDLE", "valve closed, no request"),
 PUMP_STATES = [(S.PUMP_OFF, "OFF", "pump stopped"),
                (S.STARTING, "STARTING", "contactor commanded, waiting for its auxiliary"),
                (S.RUNNING, "RUNNING", "running, pump flow must appear and stay"),
-               (S.DRY_WAIT, "DRY_WAIT", "no pump flow: waiting the retry delay"),
+               (S.DRY_WAIT, "DRY_WAIT", "no pump flow or surging flow: waiting the retry delay"),
                (S.LOCKOUT, "LOCKOUT", "pump fault latched, press reset")]
 
 
@@ -52,7 +52,8 @@ def register_map_md() -> str:
     out += [f"| {n} | {name} | {desc} |" for n, name, desc in PUMP_STATES]
     out += ["", "### Fault codes (D110, lowest active code)", "", "| Code | Fault |", "|---|---|"]
     out += [f"| {c} | {name} |" for c, name in A.FAULT_NAMES.items()]
-    out += [f"| {S.INFO_DRY_WAIT} | Dry well, waiting to retry (information only, no buzzer) |", ""]
+    out += [f"| {S.INFO_DRY_WAIT} | Dry well, waiting to retry (information only, no buzzer) |",
+            f"| {S.INFO_SURGE} | Surging well (flow came and went), waiting to retry (information only, no buzzer) |", ""]
     out += ["## Adjustable parameters", "",
             "Retentive registers: they survive power-off. Change one by writing a new value to it in the",
             "PLC software's monitor table while the PLC runs. A value outside its range is replaced by the",
