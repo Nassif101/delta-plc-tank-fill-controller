@@ -124,3 +124,32 @@ def test_dual_detects_a_wrong_st_line():
     rig.plant.mode = "manual"
     with pytest.raises(AssertionError, match="Y0"):
         rig.run(1)
+
+
+def test_iec_ton_semantics():
+    from tests.st_runner import TON
+    t = TON(iec=True)
+    seq = []
+    for _ in range(4):
+        t(IN=True, PT=200)
+        seq.append((t.ET, t.Q))
+    assert seq == [(0, False), (100, False), (200, True), (200, True)]
+    t(IN=True, PT=5000)          # raising PT after done does not drop Q (IEC/CODESYS behaviour)
+    assert t.Q
+    t(IN=False, PT=200)
+    assert (t.ET, t.Q) == (0, False)
+
+
+def test_behaviour_scenarios_pass_with_st_on_an_iec_runtime():
+    """Run the tank, pump, pool and zone-fault scenarios with the generated ST as the PLC and
+    IEC-standard TON timers (one scan later than the Delta TMR)."""
+    import os
+    import subprocess
+    import sys
+    env = {**os.environ, "SIM_PLC": "st-iec"}
+    files = ["tests/program/test_tank_fill.py", "tests/program/test_pump_protection.py",
+             "tests/program/test_pool.py", "tests/program/test_zone_faults.py"]
+    r = subprocess.run([sys.executable, "-m", "pytest", "-p", "no:cacheprovider", *files],
+                       env=env, capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout[-3000:]
+    assert "st-iec" in r.stdout

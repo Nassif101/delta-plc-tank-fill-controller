@@ -84,25 +84,27 @@ def _output(i, namer: Namer) -> list[str]:
     raise TypeError(f"unknown instruction {i!r}")
 
 
-def _outputs_block(outputs, namer: Namer) -> list[str]:
+def _outputs_block(outputs, namer: Namer) -> tuple[list[str], list[int]]:
+    """Output column (right-aligned) and the rows its wires run along."""
     blocks = [_output(i, namer) for i in outputs]
     width = max(len(b[0]) for b in blocks)
     # right-align every output against the right rail
     blocks = [[("-" if k == WIRE else " ") * (width - len(r)) + r for k, r in enumerate(b)] for b in blocks]
     if len(blocks) == 1:
-        return blocks[0]
+        return blocks[0], [WIRE]
     rows: list[str] = []
     wires: list[int] = []
     for b in blocks:
         wires.append(len(rows) + WIRE)
         rows += b
-    return [("+" if i in wires else "|" if wires[0] < i < wires[-1] else " ") + r for i, r in enumerate(rows)]
+    return [("+" if i in wires else "|" if wires[0] < i < wires[-1] else " ") + r
+            for i, r in enumerate(rows)], wires
 
 
 def draw_rung(r: Rung, namer: Namer) -> list[str]:
     """Classic rail-and-rung drawing, ASCII only."""
     cond = _cond_block(r.cond, namer)
-    outs = _outputs_block(r.outputs, namer)
+    outs, out_wires = _outputs_block(r.outputs, namer)
     height = max(len(cond), len(outs))
     cw, ow = len(cond[0]), len(outs[0])
     gap = max(3, 72 - cw - ow)
@@ -112,7 +114,7 @@ def draw_rung(r: Rung, namer: Namer) -> list[str]:
     for i in range(height):
         wire = i == WIRE
         lines.append("|" + ("-" if wire else " ") + cond[i] + ("-" if wire else " ") * gap
-                     + outs[i] + ("-" if wire else " ") + "|")
+                     + outs[i] + ("-" if i in out_wires else " ") + "|")
     return [ascii_fold(line) for line in lines]
 
 

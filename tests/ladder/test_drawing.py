@@ -62,3 +62,11 @@ def test_every_program_rung_well_formed():
         text = "\n".join(lines)
         assert len(CONTACT.findall(text)) == leaves(r.cond), n
         assert len(OUTPUT.findall(text)) == len(r.outputs), n
+
+
+def test_stacked_outputs_reach_right_rail():
+    lines = draw_rung(rung(NO("X0"), Tmr("T0", "D507"), Set("M1"), Mov("K0", "D100")), lambda a: "")
+    out_rows = [line for line in lines if OUTPUT.search(line)]
+    assert len(out_rows) == 3
+    for line in out_rows:
+        assert line.endswith("-|"), line

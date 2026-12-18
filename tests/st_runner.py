@@ -17,15 +17,26 @@ WORDS = {"AND": "and", "OR": "or", "NOT": "not", "TRUE": "True", "FALSE": "False
 
 
 class TON:
-    def __init__(self):
-        self.elapsed, self.Q, self.ET = 0, False, 0
+    """iec=False: Delta TMR timing (the scan that enables the timer already counts 100 ms; Q
+    re-checked every call) - used for lockstep logic comparison with the ladder engine.
+    iec=True: IEC 61131-3 / CODESYS TON (ET = 0 on the enabling scan; Q latches once done)."""
+
+    def __init__(self, iec: bool = False):
+        self.iec = iec
+        self.running, self.elapsed, self.Q, self.ET = False, 0, False, 0
 
     def __call__(self, IN, PT):
-        if IN:
+        if not IN:
+            self.running, self.elapsed, self.Q, self.ET = False, 0, False, 0
+        elif self.iec:
+            self.elapsed = self.elapsed + 100 if self.running else 0
+            self.running = True
+            if not self.Q:
+                self.Q = self.elapsed >= PT
+                self.ET = PT if self.Q else self.elapsed
+        else:
             self.elapsed = min(self.elapsed + 100, 10 ** 9)
             self.Q, self.ET = self.elapsed >= PT, min(self.elapsed, PT)
-        else:
-            self.elapsed, self.Q, self.ET = 0, False, 0
 
 
 class R_TRIG:
@@ -80,7 +91,8 @@ def _expr(text: str) -> str:
 
 
 class StPlc:
-    def __init__(self, st_text: str):
+    def __init__(self, st_text: str, iec_timers: bool = False):
+        self.iec_timers = iec_timers
         self.types: dict[str, str] = {}
         self.inits: dict[str, str | None] = {}
         self.retain: set[str] = set()
@@ -150,6 +162,8 @@ class StPlc:
         for name, typ in self.types.items():
             if keep_retain and name in self.retain:
                 self.v[name] = old[name]
+            elif typ == "TON":
+                self.v[name] = TON(iec=self.iec_timers)
             elif typ in FB_TYPES:
                 self.v[name] = FB_TYPES[typ]()
             elif typ == "BOOL":

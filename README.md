@@ -67,8 +67,12 @@ one source:
   - `plc/ladder.md`, a classic rail-and-rung drawing of every rung, with the address above and
     the name below each contact and coil;
   - `plc/program.il`, the instruction list;
-  - `plc/program.st`, Structured Text. A test runs the generated ST beside the ladder simulator,
-    through scripted and random scenarios, and fails if any bit or register differs on any scan.
+  - `plc/program.st`, Structured Text. Two checks cover it:
+    - **Lockstep:** the generated ST runs beside the ladder simulator through scripted and
+      random scenarios. The test fails if any named bit, register or timer output differs on
+      any scan. Timer current values and the system clock bits are not compared.
+    - **Standard timers:** the tank, pump, pool and zone-fault scenario tests also run with the
+      ST as the PLC using standard IEC timers (`SIM_PLC=st-iec`).
 
 **Rule: change the program in `sim/program/`, never in ISPSoft.** Then run the tests,
 regenerate, and load the new file. A test fails if the generated files are out of date.
@@ -101,8 +105,8 @@ Windows virtual machine on the Mac (Parallels, VMware Fusion or UTM).
 
 ### The Structured Text version
 
-`plc/program.st` is one ST program, `TankFillController`, that does exactly what the ladder
-does, rung for rung. Each rung appears as a `(* rung N *)` comment matching `ladder.md`.
+`plc/program.st` is one ST program, `TankFillController`, with the same logic as the ladder,
+rung for rung. Each rung appears as a `(* rung N *)` comment matching `ladder.md`.
 Variables have readable names (`Contactor`, `StatePump`, `ParMainsStable`), and each
 declaration's comment gives its Delta address (`Y0`, `D103`, `D507`), so it lines up with the
 register map.
@@ -160,6 +164,23 @@ later change.
 - **The test harness allows one scan of "pump on, no valve".** The program never needs it,
   and it checks the PLC output, not the physical contactor. A stricter check would also
   catch a valve closing under a running pump.
+- **The ST version has never been compiled.** No IEC compiler (CODESYS, ISPSoft, MATIEC)
+  has been run on `plc/program.st` yet. Expect to fix small dialect issues on first import.
+  For example, rung 186's `NOT TRUE` may draw a constant-expression warning.
+- **ST timers can end one scan later than the Delta.** A standard IEC `TON` reports ET = 0
+  on the scan it is enabled, so every timer finishes up to one scan (one cycle time) after
+  the Delta TMR would. The scenario tests pass with this.
+- **ST restarts differ from the Delta.**
+  - `FirstScan` is only TRUE after a download or a cold/warm start. On CODESYS, going from
+    STOP to RUN does not set it again, and `TON` timers that were running jump by the whole
+    stopped time. For example, the flow-prove timer can finish at once and record a
+    dry-well event. On the Delta, M8002 pulses on every STOP to RUN.
+  - If you port the ST, use the runtime's own first-cycle flag, or avoid STOP/RUN while the
+    pump runs.
+- **ST clock inputs must be wired.** `Clock1s` / `Clock1min` must be driven by the PLC's
+  clock bits. If they are left unconnected, nothing warns you, and the minute counters
+  freeze. The refill delay, overrun, fill timeouts (faults 9/10), pool maximum run and
+  starts-per-hour ageing would then never advance.
 - **Delta details are not yet verified on hardware:** see "Verify on the real PLC" above,
   plus ST support on the SS2. Also: the DVP-16SP expansion is needed for X20–X25 (pool
   button, overload and contactor auxiliaries, pump and pool flow switches).

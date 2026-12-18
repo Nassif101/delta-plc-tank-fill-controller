@@ -13,3 +13,4 @@ def make_rig():
         merged = {**FAST, **params}
         return Rig(plant=plant, params=merged)
     return _make
+
