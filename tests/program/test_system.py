@@ -95,7 +95,7 @@ def test_outputs_off_in_hard_stop():
 
 
 def test_plant_contactor_and_flow():
-    rig = Rig(program=forced(A.M_CMD_PUMP, A.M_CMD_VALVE_HOME))
+    rig = Rig(plant=Plant(pump_switch=True), program=forced(A.M_CMD_PUMP, A.M_CMD_VALVE_HOME))
     rig.run(0.3)
     assert rig.bit(A.CONTACTOR_AUX) and rig.bit(A.FLOW_PUMP) and rig.bit(A.FLOW_HOME)
     assert not rig.bit(A.FLOW_IRR) and not rig.bit(A.FLOW_POOL)

@@ -15,11 +15,11 @@ Expansion (DVP-16SP) I/O numbering starts at X20/Y20 — confirm in the PLC soft
 | X6 | FLOAT_HOME | Float switch, home tank. 1 = needs filling |
 | X7 | RESET | Reset push button, NO. 1 = pressed |
 | X20 | POOL_BTN | Pool fill push button, NO. 1 = pressed |
-| X21 | FLOW_IRR | Flow switch, irrigation tank pipe (not installed yet). 1 = flowing |
+| X21 | FLOW_IRR | Flow switch, irrigation tank pipe. 1 = water flowing to irrigation tank |
 | X22 | OVERLOAD | Thermal overload auxiliary, NO. 1 = overload tripped |
 | X23 | CONTACTOR_AUX | Contactor auxiliary, NO. 1 = contactor closed |
-| X24 | FLOW_PUMP | Flow switch, pump discharge. 1 = pump delivering water |
-| X25 | FLOW_POOL | Flow switch, pool pipe. 1 = water flowing to pool |
+| X24 | FLOW_PUMP | Flow switch, pump discharge (later: not installed yet, D522 = 0). 1 = pump delivering water |
+| X25 | FLOW_POOL | Flow switch, pool pipe (later: not installed yet, D521 = 0). 1 = water flowing to pool |
 | Y0 | CONTACTOR | Contactor coil relay. 1 = pump on |
 | Y1 | VALVE_IRR | Irrigation tank valve relay. 1 = open |
 | Y2 | VALVE_HOME | Home tank valve relay. 1 = open |

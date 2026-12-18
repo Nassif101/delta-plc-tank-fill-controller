@@ -71,8 +71,10 @@ def test_dual_random_fuzz(seed):
     rnd = random.Random(seed)
     rig = dual(dry_retry_delay=600, min_off=rnd.choice([0, 300]), refill_delay_irr=rnd.choice([0, 1]),
                fill_timeout_home=5, pool_max_run=5, good_run=600, overrun_home=rnd.choice([0, 1]),
-               irr_flow_switch_installed=rnd.choice([0, 1]), pool_flow_switch_installed=rnd.choice([0, 1]))
+               irr_flow_switch_installed=rnd.choice([0, 1]), pool_flow_switch_installed=rnd.choice([0, 1]),
+               pump_flow_switch_installed=rnd.choice([0, 1]))
     p = rig.plant
+    p.pump_switch = rnd.random() < 0.5
     p.pipe_switches = {"home", "irr", "pool"} if rnd.random() < 0.5 else {"home"}
     for _ in range(30):
         event = rnd.choice(["float_irr", "float_home", "pool", "reset", "mains", "mode", "estop",
@@ -148,7 +150,8 @@ def test_behaviour_scenarios_pass_with_st_on_an_iec_runtime():
     import sys
     env = {**os.environ, "SIM_PLC": "st-iec"}
     files = ["tests/program/test_tank_fill.py", "tests/program/test_pump_protection.py",
-             "tests/program/test_pool.py", "tests/program/test_zone_faults.py"]
+             "tests/program/test_pool.py", "tests/program/test_zone_faults.py",
+             "tests/program/test_tank_switches_only.py"]
     r = subprocess.run([sys.executable, "-m", "pytest", "-p", "no:cacheprovider", *files],
                        env=env, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout[-3000:]

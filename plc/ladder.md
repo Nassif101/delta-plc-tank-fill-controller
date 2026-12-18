@@ -69,15 +69,18 @@ element and its name below. Parallel branches join at `+`.
 |                                            |                D518         |
 |                                            +-----------[MOV K120 D518]---|
 |                                            |          FILL_TIMEOUT_HOME  |
-|                                            |                D519         |
-|                                            +-----------[MOV K120 D519]---|
-|                                            |            POOL_MAX_RUN     |
+|                                            |                 D519        |
+|                                            +------------[MOV K30 D519]---|
+|                                            |             POOL_MAX_RUN    |
 |                                            |            D520             |
-|                                            +--------[MOV K0 D520]--------|
+|                                            +--------[MOV K1 D520]--------|
 |                                            |  IRR_FLOW_SWITCH_INSTALLED  |
 |                                            |            D521             |
 |                                            +-------[MOV K0 D521]---------|
 |                                            | POOL_FLOW_SWITCH_INSTALLED  |
+|                                            |            D522             |
+|                                            +-------[MOV K0 D522]---------|
+|                                            | PUMP_FLOW_SWITCH_INSTALLED  |
 |                                            |               D549          |
 |                                            +---------[MOV K12345 D549]---|
 |                                                       PARAM_INIT_MARK    |
@@ -104,9 +107,10 @@ element and its name below. Parallel branches join at `+`.
 - → MOV K0 D516
 - → MOV K180 D517
 - → MOV K120 D518
-- → MOV K120 D519
-- → MOV K0 D520
+- → MOV K30 D519
+- → MOV K1 D520
 - → MOV K0 D521
+- → MOV K0 D522
 - → MOV K12345 D549
 
 ```
@@ -131,9 +135,10 @@ MOV K0 D515
 MOV K0 D516
 MOV K180 D517
 MOV K120 D518
-MOV K120 D519
-MOV K0 D520
+MOV K30 D519
+MOV K1 D520
 MOV K0 D521
+MOV K0 D522
 MOV K12345 D549
 ```
 
@@ -539,9 +544,9 @@ MOV K120 D518
 ### Rung 21 — pool_max_run out of range 5..1440: restore default
 
 ```text
-|                                                             D519         |
-|-+--[< D519 K5]-----+-----------------------------------[MOV K120 D519]---|
-| | POOL_MAX_RUN     |                                    POOL_MAX_RUN     |
+|                                                              D519        |
+|-+--[< D519 K5]-----+------------------------------------[MOV K30 D519]---|
+| | POOL_MAX_RUN     |                                     POOL_MAX_RUN    |
 | |                  |                                                     |
 | +--[> D519 K1440]--+                                                     |
 |     POOL_MAX_RUN                                                         |
@@ -549,19 +554,19 @@ MOV K120 D518
 
 `[D519 < K5] OR [D519 > K1440]`
 
-- → MOV K120 D519
+- → MOV K30 D519
 
 ```
 LD< D519 K5
 OR> D519 K1440
-MOV K120 D519
+MOV K30 D519
 ```
 
 ### Rung 22 — irr_flow_switch_installed out of range 0..1: restore default
 
 ```text
 |                                                         D520             |
-|-+--------[< D520 K0]--------+-----------------------[MOV K0 D520]--------|
+|-+--------[< D520 K0]--------+-----------------------[MOV K1 D520]--------|
 | | IRR_FLOW_SWITCH_INSTALLED |                 IRR_FLOW_SWITCH_INSTALLED  |
 | |                           |                                            |
 | +--------[> D520 K1]--------+                                            |
@@ -570,12 +575,12 @@ MOV K120 D519
 
 `[D520 < K0] OR [D520 > K1]`
 
-- → MOV K0 D520
+- → MOV K1 D520
 
 ```
 LD< D520 K0
 OR> D520 K1
-MOV K0 D520
+MOV K1 D520
 ```
 
 ### Rung 23 — pool_flow_switch_installed out of range 0..1: restore default
@@ -599,7 +604,28 @@ OR> D521 K1
 MOV K0 D521
 ```
 
-### Rung 24 — mode AUTO
+### Rung 24 — pump_flow_switch_installed out of range 0..1: restore default
+
+```text
+|                                                         D522             |
+|-+--------[< D522 K0]---------+---------------------[MOV K0 D522]---------|
+| | PUMP_FLOW_SWITCH_INSTALLED |               PUMP_FLOW_SWITCH_INSTALLED  |
+| |                            |                                           |
+| +--------[> D522 K1]---------+                                           |
+|   PUMP_FLOW_SWITCH_INSTALLED                                             |
+```
+
+`[D522 < K0] OR [D522 > K1]`
+
+- → MOV K0 D522
+
+```
+LD< D522 K0
+OR> D522 K1
+MOV K0 D522
+```
+
+### Rung 25 — mode AUTO
 
 ```text
 |     X1         X2                                                  M0    |
@@ -617,7 +643,7 @@ ANI X2
 OUT M0
 ```
 
-### Rung 25 — mode MANUAL
+### Rung 26 — mode MANUAL
 
 ```text
 |     X1         X2                                                  M1    |
@@ -635,7 +661,7 @@ AND X2
 OUT M1
 ```
 
-### Rung 26 — mode OFF
+### Rung 27 — mode OFF
 
 ```text
 |     X1         X2                                                  M2    |
@@ -653,7 +679,7 @@ ANI X2
 OUT M2
 ```
 
-### Rung 27 — selector fault
+### Rung 28 — selector fault
 
 ```text
 |     X1         X2                                                 M3     |
@@ -671,7 +697,7 @@ AND X2
 OUT M3
 ```
 
-### Rung 28 — hard stop: outputs off at once
+### Rung 29 — hard stop: outputs off at once
 
 ```text
 |     M1                                                           M4      |
@@ -700,7 +726,7 @@ ORI X3
 OUT M4
 ```
 
-### Rung 29 — mains-stable timer
+### Rung 30 — mains-stable timer
 
 ```text
 |   X3                                                         T0          |
@@ -717,7 +743,7 @@ LD X3
 TMR T0 D507
 ```
 
-### Rung 30 — mains stable
+### Rung 31 — mains stable
 
 ```text
 |   T0                                                            M5       |
@@ -734,7 +760,7 @@ LD T0
 OUT M5
 ```
 
-### Rung 31 — reset button pressed
+### Rung 32 — reset button pressed
 
 ```text
 |   X7                                                            M20      |
@@ -751,7 +777,7 @@ LDP X7
 OUT M20
 ```
 
-### Rung 32 — fault 1: Emergency stop
+### Rung 33 — fault 1: Emergency stop
 
 ```text
 |   X0                                                             M201    |
@@ -768,7 +794,7 @@ LDI X0
 SET M201
 ```
 
-### Rung 33 — fault 1: condition still present
+### Rung 34 — fault 1: condition still present
 
 ```text
 |   X0                                                         M241        |
@@ -785,7 +811,7 @@ LDI X0
 OUT M241
 ```
 
-### Rung 34 — fault 1: cleared by reset
+### Rung 35 — fault 1: cleared by reset
 
 ```text
 |      M20           M241                                          M201    |
@@ -803,7 +829,7 @@ ANI M241
 RST M201
 ```
 
-### Rung 35 — fault 2: Thermal overload
+### Rung 36 — fault 2: Thermal overload
 
 ```text
 |    X22                                                           M202    |
@@ -820,7 +846,7 @@ LD X22
 SET M202
 ```
 
-### Rung 36 — fault 2: condition still present
+### Rung 37 — fault 2: condition still present
 
 ```text
 |    X22                                                       M242        |
@@ -837,7 +863,7 @@ LD X22
 OUT M242
 ```
 
-### Rung 37 — fault 2: cleared by reset
+### Rung 38 — fault 2: cleared by reset
 
 ```text
 |      M20           M242                                          M202    |
@@ -855,7 +881,7 @@ ANI M242
 RST M202
 ```
 
-### Rung 38 — fault 5: selector both on (not latched)
+### Rung 39 — fault 5: selector both on (not latched)
 
 ```text
 |     M3                                                           M205    |
@@ -872,7 +898,7 @@ LD M3
 OUT M205
 ```
 
-### Rung 39 — pool: button pressed (AUTO only)
+### Rung 40 — pool: button pressed (AUTO only)
 
 ```text
 |    X20      M0     X0                                           M142     |
@@ -891,7 +917,7 @@ AND X0
 OUT M142
 ```
 
-### Rung 40 — pool: press while running
+### Rung 41 — pool: press while running
 
 ```text
 |     M142       M120                                           M143       |
@@ -909,7 +935,7 @@ AND M120
 OUT M143
 ```
 
-### Rung 41 — pool: start request
+### Rung 42 — pool: start request
 
 ```text
 |     M142       M120                                              M120    |
@@ -927,7 +953,7 @@ ANI M120
 SET M120
 ```
 
-### Rung 42 — pool: count run minutes
+### Rung 43 — pool: count run minutes
 
 ```text
 |                   M8014                                       D128       |
@@ -945,7 +971,7 @@ ANDP M8014
 INC D128
 ```
 
-### Rung 43 — pool: run minutes reset
+### Rung 44 — pool: run minutes reset
 
 ```text
 |    M120                                                      D128        |
@@ -962,7 +988,7 @@ LDI M120
 MOV K0 D128
 ```
 
-### Rung 44 — pool: request ends (press, max time, mode, mains, e-stop, dry well, lockout, pool fault)
+### Rung 45 — pool: request ends (press, max time, mode, mains, e-stop, dry well, lockout, pool fault)
 
 ```text
 |        M143                                                      M120    |
@@ -1007,7 +1033,7 @@ OR M127
 RST M120
 ```
 
-### Rung 45 — pool has priority: tanks yield
+### Rung 46 — pool has priority: tanks yield
 
 ```text
 |    M120                                                        M140      |
@@ -1024,7 +1050,82 @@ LD M120
 OUT M140
 ```
 
-### Rung 46 — irr: float on debounce
+### Rung 47 — water moving: pump switch if installed, else the pipe switch of an open valve
+
+```text
+|                                  X24                                                         M160      |
+|-+--------[= D522 K1]-------------| |------------------------------------------------+--------( )-------|
+| | PUMP_FLOW_SWITCH_INSTALLED  FLOW_PUMP                                             |    WATER_MOVING  |
+| |                                                             M11         X21       |                  |
+| +--------[= D522 K0]-----------------[= D520 K1]--------------| |---------| |-------+                  |
+| | PUMP_FLOW_SWITCH_INSTALLED  IRR_FLOW_SWITCH_INSTALLED  CMD_VALVE_IRR  FLOW_IRR    |                  |
+| |                                  M12           X4                                 |                  |
+| +--------[= D522 K0]---------------| |-----------| |--------------------------------+                  |
+| | PUMP_FLOW_SWITCH_INSTALLED  CMD_VALVE_HOME  FLOW_HOME                             |                  |
+| |                                                              M13           X25    |                  |
+| +--------[= D522 K0]-----------------[= D521 K1]---------------| |-----------| |----+                  |
+|   PUMP_FLOW_SWITCH_INSTALLED  POOL_FLOW_SWITCH_INSTALLED  CMD_VALVE_POOL  FLOW_POOL                    |
+```
+
+`([D522 = K1] AND X24) OR ([D522 = K0] AND [D520 = K1] AND M11 AND X21) OR ([D522 = K0] AND M12 AND X4) OR ([D522 = K0] AND [D521 = K1] AND M13 AND X25)`
+
+- → OUT M160
+
+```
+LD= D522 K1
+AND X24
+LD= D522 K0
+AND= D520 K1
+AND M11
+AND X21
+ORB
+LD= D522 K0
+AND M12
+AND X4
+ORB
+LD= D522 K0
+AND= D521 K1
+AND M13
+AND X25
+ORB
+OUT M160
+```
+
+### Rung 48 — dry-well check active: pump switch installed, or an open valve has a pipe switch
+
+```text
+|                                                                 M161     |
+|-+--------[= D522 K1]--------------------+-----------------------( )------|
+| | PUMP_FLOW_SWITCH_INSTALLED            |                    FLOW_CHECK  |
+| |                              M105     |                                |
+| +--------[= D520 K1]-----------| |------+                                |
+| | IRR_FLOW_SWITCH_INSTALLED  KEEP_IRR   |                                |
+| |   M115                                |                                |
+| +----| |--------------------------------+                                |
+| | KEEP_HOME                             |                                |
+| |                               M125    |                                |
+| +--------[= D521 K1]-------------| |----+                                |
+|   POOL_FLOW_SWITCH_INSTALLED  KEEP_POOL                                  |
+```
+
+`[D522 = K1] OR ([D520 = K1] AND M105) OR (M115) OR ([D521 = K1] AND M125)`
+
+- → OUT M161
+
+```
+LD= D522 K1
+LD= D520 K1
+AND M105
+ORB
+LD M115
+ORB
+LD= D521 K1
+AND M125
+ORB
+OUT M161
+```
+
+### Rung 49 — irr: float on debounce
 
 ```text
 |     X5                                                  T10              |
@@ -1041,7 +1142,7 @@ LD X5
 TMR T10 D500
 ```
 
-### Rung 47 — irr: float off debounce
+### Rung 50 — irr: float off debounce
 
 ```text
 |     X5                                                 T11               |
@@ -1058,7 +1159,7 @@ LDI X5
 TMR T11 D500
 ```
 
-### Rung 48 — irr: float calls
+### Rung 51 — irr: float calls
 
 ```text
 |      T10                                                       M103      |
@@ -1075,7 +1176,7 @@ LD T10
 SET M103
 ```
 
-### Rung 49 — irr: float satisfied
+### Rung 52 — irr: float satisfied
 
 ```text
 |       T11                                                      M103      |
@@ -1092,7 +1193,7 @@ LD T11
 RST M103
 ```
 
-### Rung 50 — irr: count refill minutes
+### Rung 53 — irr: count refill minutes
 
 ```text
 |      M103       M100      M8014                               D120       |
@@ -1111,7 +1212,7 @@ ANDP M8014
 INC D120
 ```
 
-### Rung 51 — irr: refill count reset
+### Rung 54 — irr: refill count reset
 
 ```text
 |      M103                                                    D120        |
@@ -1128,7 +1229,7 @@ LDI M103
 MOV K0 D120
 ```
 
-### Rung 52 — irr: request after refill delay, or at once if the pump already runs
+### Rung 55 — irr: request after refill delay, or at once if the pump already runs
 
 ```text
 |      M103                                                        M100    |
@@ -1151,7 +1252,7 @@ ANB
 SET M100
 ```
 
-### Rung 53 — irr: count overrun minutes
+### Rung 56 — irr: count overrun minutes
 
 ```text
 |      M103       M100      M8014                              D123        |
@@ -1170,7 +1271,7 @@ ANDP M8014
 INC D123
 ```
 
-### Rung 54 — irr: overrun count reset
+### Rung 57 — irr: overrun count reset
 
 ```text
 |      M103                                                    D123        |
@@ -1187,7 +1288,7 @@ LD M103
 MOV K0 D123
 ```
 
-### Rung 55 — irr: request ends after overrun
+### Rung 58 — irr: request ends after overrun
 
 ```text
 |      M103                                                        M100    |
@@ -1205,7 +1306,7 @@ AND>= D123 D515
 RST M100
 ```
 
-### Rung 56 — home: float on debounce
+### Rung 59 — home: float on debounce
 
 ```text
 |      X6                                                T20               |
@@ -1222,7 +1323,7 @@ LD X6
 TMR T20 D500
 ```
 
-### Rung 57 — home: float off debounce
+### Rung 60 — home: float off debounce
 
 ```text
 |      X6                                                T21               |
@@ -1239,7 +1340,7 @@ LDI X6
 TMR T21 D500
 ```
 
-### Rung 58 — home: float calls
+### Rung 61 — home: float calls
 
 ```text
 |       T20                                                     M113       |
@@ -1256,7 +1357,7 @@ LD T20
 SET M113
 ```
 
-### Rung 59 — home: float satisfied
+### Rung 62 — home: float satisfied
 
 ```text
 |       T21                                                     M113       |
@@ -1273,7 +1374,7 @@ LD T21
 RST M113
 ```
 
-### Rung 60 — home: count refill minutes
+### Rung 63 — home: count refill minutes
 
 ```text
 |      M113         M110      M8014                            D121        |
@@ -1292,7 +1393,7 @@ ANDP M8014
 INC D121
 ```
 
-### Rung 61 — home: refill count reset
+### Rung 64 — home: refill count reset
 
 ```text
 |      M113                                                    D121        |
@@ -1309,7 +1410,7 @@ LDI M113
 MOV K0 D121
 ```
 
-### Rung 62 — home: request after refill delay, or at once if the pump already runs
+### Rung 65 — home: request after refill delay, or at once if the pump already runs
 
 ```text
 |      M113                                                        M110    |
@@ -1332,7 +1433,7 @@ ANB
 SET M110
 ```
 
-### Rung 63 — home: count overrun minutes
+### Rung 66 — home: count overrun minutes
 
 ```text
 |      M113         M110      M8014                            D124        |
@@ -1351,7 +1452,7 @@ ANDP M8014
 INC D124
 ```
 
-### Rung 64 — home: overrun count reset
+### Rung 67 — home: overrun count reset
 
 ```text
 |      M113                                                    D124        |
@@ -1368,7 +1469,7 @@ LD M113
 MOV K0 D124
 ```
 
-### Rung 65 — home: request ends after overrun
+### Rung 68 — home: request ends after overrun
 
 ```text
 |      M113                                                        M110    |
@@ -1386,7 +1487,7 @@ AND>= D124 D516
 RST M110
 ```
 
-### Rung 66 — irr: pipe flow must appear
+### Rung 69 — irr: pipe flow must appear
 
 ```text
 |                                              X21                   T13             |
@@ -1405,15 +1506,15 @@ ANI X21
 TMR T13 D503
 ```
 
-### Rung 67 — irr: pipe flow lost while pump delivers
+### Rung 70 — irr: pipe flow lost while water moves elsewhere
 
 ```text
-|                                              X21        X24                  T14            |
-|---[= D100 K3]----------[= D520 K1]-----------|/|--------| |------------[TMR T14 D504]-------|
-|    STATE_IRR    IRR_FLOW_SWITCH_INSTALLED  FLOW_IRR  FLOW_PUMP     PIPE_LOSS_IRR FLOW_LOSS  |
+|                                              X21         M160                   T14            |
+|---[= D100 K3]----------[= D520 K1]-----------|/|---------| |--------------[TMR T14 D504]-------|
+|    STATE_IRR    IRR_FLOW_SWITCH_INSTALLED  FLOW_IRR  WATER_MOVING     PIPE_LOSS_IRR FLOW_LOSS  |
 ```
 
-`[D100 = K3] AND [D520 = K1] AND NOT X21 AND X24`
+`[D100 = K3] AND [D520 = K1] AND NOT X21 AND M160`
 
 - → TMR T14 D504
 
@@ -1421,11 +1522,11 @@ TMR T13 D503
 LD= D100 K3
 AND= D520 K1
 ANI X21
-AND X24
+AND M160
 TMR T14 D504
 ```
 
-### Rung 68 — fault 7: Irrigation pipe no flow
+### Rung 71 — fault 7: Irrigation pipe no flow
 
 ```text
 |        T13           M157                                        M207    |
@@ -1447,7 +1548,7 @@ OR T14
 SET M207
 ```
 
-### Rung 69 — fault 7: condition still present
+### Rung 72 — fault 7: condition still present
 
 ```text
 |        T13                                                   M247        |
@@ -1468,7 +1569,7 @@ OR T14
 OUT M247
 ```
 
-### Rung 70 — fault 7: cleared by reset
+### Rung 73 — fault 7: cleared by reset
 
 ```text
 |      M20           M247                                          M207    |
@@ -1486,7 +1587,7 @@ ANI M247
 RST M207
 ```
 
-### Rung 71 — irr: count fill minutes
+### Rung 74 — irr: count fill minutes
 
 ```text
 |                   M8014                                        D126      |
@@ -1504,7 +1605,7 @@ ANDP M8014
 INC D126
 ```
 
-### Rung 72 — irr: fill minutes reset
+### Rung 75 — irr: fill minutes reset
 
 ```text
 |                                                              D126        |
@@ -1521,7 +1622,7 @@ LD<> D100 K3
 MOV K0 D126
 ```
 
-### Rung 73 — fault 9: Irrigation fill timeout
+### Rung 76 — fault 9: Irrigation fill timeout
 
 ```text
 |                                                                  M209    |
@@ -1539,7 +1640,7 @@ AND>= D126 D517
 SET M209
 ```
 
-### Rung 74 — fault 9: condition still present
+### Rung 77 — fault 9: condition still present
 
 ```text
 |  M8000                                                       M249        |
@@ -1556,7 +1657,7 @@ LDI M8000
 OUT M249
 ```
 
-### Rung 75 — fault 9: cleared by reset
+### Rung 78 — fault 9: cleared by reset
 
 ```text
 |      M20           M249                                          M209    |
@@ -1574,7 +1675,7 @@ ANI M249
 RST M209
 ```
 
-### Rung 76 — irr: zone fault latched
+### Rung 79 — irr: zone fault latched
 
 ```text
 |    M207                                                       M107       |
@@ -1595,7 +1696,7 @@ OR M209
 OUT M107
 ```
 
-### Rung 77 — irr: request allowed now
+### Rung 80 — irr: request allowed now
 
 ```text
 |   M100     M0       M4          M141            M107           M140           M104    |
@@ -1617,18 +1718,21 @@ ANI M140
 OUT M104
 ```
 
-### Rung 78 — irr: flow proof
+### Rung 81 — irr: flow proof
 
 ```text
-|                                X21                              M102     |
-|-+--------[= D520 K1]-----------| |-----+-------------------------( )-----|
-| | IRR_FLOW_SWITCH_INSTALLED  FLOW_IRR  |                      PROOF_IRR  |
-| |                               X24    |                                 |
-| +--------[= D520 K0]------------| |----+                                 |
-|   IRR_FLOW_SWITCH_INSTALLED  FLOW_PUMP                                   |
+|                                X21                                           M102     |
+|-+--------[= D520 K1]-----------| |------------------------------------+-------( )-----|
+| | IRR_FLOW_SWITCH_INSTALLED  FLOW_IRR                                 |    PROOF_IRR  |
+| |                                                           X24       |               |
+| +--------[= D520 K0]----------------[= D522 K1]-------------| |-------+               |
+| | IRR_FLOW_SWITCH_INSTALLED  PUMP_FLOW_SWITCH_INSTALLED  FLOW_PUMP    |               |
+| |                                                            M154     |               |
+| +--------[= D520 K0]----------------[= D522 K0]--------------| |------+               |
+|   IRR_FLOW_SWITCH_INSTALLED  PUMP_FLOW_SWITCH_INSTALLED  PUMP_RUNNING                 |
 ```
 
-`([D520 = K1] AND X21) OR ([D520 = K0] AND X24)`
+`([D520 = K1] AND X21) OR ([D520 = K0] AND [D522 = K1] AND X24) OR ([D520 = K0] AND [D522 = K0] AND M154)`
 
 - → OUT M102
 
@@ -1636,12 +1740,17 @@ OUT M104
 LD= D520 K1
 AND X21
 LD= D520 K0
+AND= D522 K1
 AND X24
+ORB
+LD= D520 K0
+AND= D522 K0
+AND M154
 ORB
 OUT M102
 ```
 
-### Rung 79 — irr: IDLE -> OPENING
+### Rung 82 — irr: IDLE -> OPENING
 
 ```text
 |                   M104                                       D100        |
@@ -1659,7 +1768,7 @@ AND M104
 MOV K1 D100
 ```
 
-### Rung 80 — irr: OPENING -> PROVING (valve open, pump running)
+### Rung 83 — irr: OPENING -> PROVING (valve open, pump running)
 
 ```text
 |                     M101           M154                      D100        |
@@ -1678,7 +1787,7 @@ AND M154
 MOV K2 D100
 ```
 
-### Rung 81 — irr: PROVING -> FILLING
+### Rung 84 — irr: PROVING -> FILLING
 
 ```text
 |                   M102                                       D100        |
@@ -1696,7 +1805,7 @@ AND M102
 MOV K3 D100
 ```
 
-### Rung 82 — irr: request gone -> CLOSING
+### Rung 85 — irr: request gone -> CLOSING
 
 ```text
 |                     M104                                     D100        |
@@ -1722,7 +1831,7 @@ ANI M104
 MOV K4 D100
 ```
 
-### Rung 83 — irr: request back while closing
+### Rung 86 — irr: request back while closing
 
 ```text
 |                   M104                                       D100        |
@@ -1740,7 +1849,7 @@ AND M104
 MOV K1 D100
 ```
 
-### Rung 84 — irr: another valve stays open, or pump stopped for the close delay and the contactor really open (or welded fault holds the pool valve open)
+### Rung 87 — irr: another valve stays open, or pump stopped for the close delay and the contactor really open (or welded fault holds the pool valve open)
 
 ```text
 |     M115                                                       M106      |
@@ -1773,7 +1882,7 @@ ORB
 OUT M106
 ```
 
-### Rung 85 — irr: CLOSING -> IDLE
+### Rung 88 — irr: CLOSING -> IDLE
 
 ```text
 |                     M106           M107                      D100        |
@@ -1792,7 +1901,7 @@ ANI M107
 MOV K0 D100
 ```
 
-### Rung 86 — irr: CLOSING -> FAULT
+### Rung 89 — irr: CLOSING -> FAULT
 
 ```text
 |                     M106           M107                      D100        |
@@ -1811,7 +1920,7 @@ AND M107
 MOV K9 D100
 ```
 
-### Rung 87 — irr: fault cleared by reset -> IDLE
+### Rung 90 — irr: fault cleared by reset -> IDLE
 
 ```text
 |                      M107                                    D100        |
@@ -1829,7 +1938,7 @@ ANI M107
 MOV K0 D100
 ```
 
-### Rung 88 — irr: valve command
+### Rung 91 — irr: valve command
 
 ```text
 |                                                                M11       |
@@ -1858,7 +1967,7 @@ OR= D100 K4
 OUT M11
 ```
 
-### Rung 89 — irr: valve-open delay
+### Rung 92 — irr: valve-open delay
 
 ```text
 |       M11                                             T12                |
@@ -1875,7 +1984,7 @@ LD M11
 TMR T12 D501
 ```
 
-### Rung 90 — irr: valve established
+### Rung 93 — irr: valve established
 
 ```text
 |       T12                                                     M101       |
@@ -1892,7 +2001,7 @@ LD T12
 OUT M101
 ```
 
-### Rung 91 — irr: valve established and staying open
+### Rung 94 — irr: valve established and staying open
 
 ```text
 |      M101                                                        M105    |
@@ -1919,7 +2028,7 @@ ANB
 OUT M105
 ```
 
-### Rung 92 — home: pipe flow must appear
+### Rung 95 — home: pipe flow must appear
 
 ```text
 |                 M8000      X4                           T23              |
@@ -1938,15 +2047,15 @@ ANI X4
 TMR T23 D503
 ```
 
-### Rung 93 — home: pipe flow lost while pump delivers
+### Rung 96 — home: pipe flow lost while water moves elsewhere
 
 ```text
-|                 M8000      X4         X24                  T24             |
-|---[= D101 K3]----| |-------|/|--------| |-------------[TMR T24 D504]-------|
-|   STATE_HOME    ALWAYS  FLOW_HOME  FLOW_PUMP     PIPE_LOSS_HOME FLOW_LOSS  |
+|                 M8000      X4          M160                   T24             |
+|---[= D101 K3]----| |-------|/|---------| |---------------[TMR T24 D504]-------|
+|   STATE_HOME    ALWAYS  FLOW_HOME  WATER_MOVING     PIPE_LOSS_HOME FLOW_LOSS  |
 ```
 
-`[D101 = K3] AND M8000 AND NOT X4 AND X24`
+`[D101 = K3] AND M8000 AND NOT X4 AND M160`
 
 - → TMR T24 D504
 
@@ -1954,11 +2063,11 @@ TMR T23 D503
 LD= D101 K3
 AND M8000
 ANI X4
-AND X24
+AND M160
 TMR T24 D504
 ```
 
-### Rung 94 — fault 8: Home pipe no flow
+### Rung 97 — fault 8: Home pipe no flow
 
 ```text
 |         T23           M157                                       M208    |
@@ -1980,7 +2089,7 @@ OR T24
 SET M208
 ```
 
-### Rung 95 — fault 8: condition still present
+### Rung 98 — fault 8: condition still present
 
 ```text
 |         T23                                                  M248        |
@@ -2001,7 +2110,7 @@ OR T24
 OUT M248
 ```
 
-### Rung 96 — fault 8: cleared by reset
+### Rung 99 — fault 8: cleared by reset
 
 ```text
 |      M20           M248                                          M208    |
@@ -2019,7 +2128,7 @@ ANI M248
 RST M208
 ```
 
-### Rung 97 — home: count fill minutes
+### Rung 100 — home: count fill minutes
 
 ```text
 |                   M8014                                       D127       |
@@ -2037,7 +2146,7 @@ ANDP M8014
 INC D127
 ```
 
-### Rung 98 — home: fill minutes reset
+### Rung 101 — home: fill minutes reset
 
 ```text
 |                                                              D127        |
@@ -2054,7 +2163,7 @@ LD<> D101 K3
 MOV K0 D127
 ```
 
-### Rung 99 — fault 10: Home fill timeout
+### Rung 102 — fault 10: Home fill timeout
 
 ```text
 |                                                                  M210    |
@@ -2072,7 +2181,7 @@ AND>= D127 D518
 SET M210
 ```
 
-### Rung 100 — fault 10: condition still present
+### Rung 103 — fault 10: condition still present
 
 ```text
 |  M8000                                                       M250        |
@@ -2089,7 +2198,7 @@ LDI M8000
 OUT M250
 ```
 
-### Rung 101 — fault 10: cleared by reset
+### Rung 104 — fault 10: cleared by reset
 
 ```text
 |      M20            M250                                         M210    |
@@ -2107,7 +2216,7 @@ ANI M250
 RST M210
 ```
 
-### Rung 102 — home: zone fault latched
+### Rung 105 — home: zone fault latched
 
 ```text
 |    M208                                                      M117        |
@@ -2128,7 +2237,7 @@ OR M210
 OUT M117
 ```
 
-### Rung 103 — home: request allowed now
+### Rung 106 — home: request allowed now
 
 ```text
 |    M110     M0       M4          M141            M117            M140           M114     |
@@ -2150,7 +2259,7 @@ ANI M140
 OUT M114
 ```
 
-### Rung 104 — home: flow proof
+### Rung 107 — home: flow proof
 
 ```text
 |     X4                                                          M112     |
@@ -2167,7 +2276,7 @@ LD X4
 OUT M112
 ```
 
-### Rung 105 — home: IDLE -> OPENING
+### Rung 108 — home: IDLE -> OPENING
 
 ```text
 |                   M114                                       D101        |
@@ -2185,7 +2294,7 @@ AND M114
 MOV K1 D101
 ```
 
-### Rung 106 — home: OPENING -> PROVING (valve open, pump running)
+### Rung 109 — home: OPENING -> PROVING (valve open, pump running)
 
 ```text
 |                      M111           M154                     D101        |
@@ -2204,7 +2313,7 @@ AND M154
 MOV K2 D101
 ```
 
-### Rung 107 — home: PROVING -> FILLING
+### Rung 110 — home: PROVING -> FILLING
 
 ```text
 |                    M112                                      D101        |
@@ -2222,7 +2331,7 @@ AND M112
 MOV K3 D101
 ```
 
-### Rung 108 — home: request gone -> CLOSING
+### Rung 111 — home: request gone -> CLOSING
 
 ```text
 |                     M114                                     D101        |
@@ -2248,7 +2357,7 @@ ANI M114
 MOV K4 D101
 ```
 
-### Rung 109 — home: request back while closing
+### Rung 112 — home: request back while closing
 
 ```text
 |                   M114                                       D101        |
@@ -2266,7 +2375,7 @@ AND M114
 MOV K1 D101
 ```
 
-### Rung 110 — home: another valve stays open, or pump stopped for the close delay and the contactor really open (or welded fault holds the pool valve open)
+### Rung 113 — home: another valve stays open, or pump stopped for the close delay and the contactor really open (or welded fault holds the pool valve open)
 
 ```text
 |     M105                                                      M116       |
@@ -2299,7 +2408,7 @@ ORB
 OUT M116
 ```
 
-### Rung 111 — home: CLOSING -> IDLE
+### Rung 114 — home: CLOSING -> IDLE
 
 ```text
 |                     M116            M117                     D101        |
@@ -2318,7 +2427,7 @@ ANI M117
 MOV K0 D101
 ```
 
-### Rung 112 — home: CLOSING -> FAULT
+### Rung 115 — home: CLOSING -> FAULT
 
 ```text
 |                     M116            M117                     D101        |
@@ -2337,7 +2446,7 @@ AND M117
 MOV K9 D101
 ```
 
-### Rung 113 — home: fault cleared by reset -> IDLE
+### Rung 116 — home: fault cleared by reset -> IDLE
 
 ```text
 |                      M117                                    D101        |
@@ -2355,7 +2464,7 @@ ANI M117
 MOV K0 D101
 ```
 
-### Rung 114 — home: valve command
+### Rung 117 — home: valve command
 
 ```text
 |                                                               M12        |
@@ -2384,7 +2493,7 @@ OR= D101 K4
 OUT M12
 ```
 
-### Rung 115 — home: valve-open delay
+### Rung 118 — home: valve-open delay
 
 ```text
 |       M12                                             T22                |
@@ -2401,7 +2510,7 @@ LD M12
 TMR T22 D501
 ```
 
-### Rung 116 — home: valve established
+### Rung 119 — home: valve established
 
 ```text
 |       T22                                                     M111       |
@@ -2418,7 +2527,7 @@ LD T22
 OUT M111
 ```
 
-### Rung 117 — home: valve established and staying open
+### Rung 120 — home: valve established and staying open
 
 ```text
 |       M111                                                      M115     |
@@ -2445,7 +2554,7 @@ ANB
 OUT M115
 ```
 
-### Rung 118 — pool: pipe flow must appear
+### Rung 121 — pool: pipe flow must appear
 
 ```text
 |                                                X25                   T33              |
@@ -2464,15 +2573,15 @@ ANI X25
 TMR T33 D503
 ```
 
-### Rung 119 — pool: pipe flow lost while pump delivers
+### Rung 122 — pool: pipe flow lost while water moves elsewhere
 
 ```text
-|                                                X25        X24                  T34             |
-|---[= D102 K3]----------[= D521 K1]-------------|/|--------| |-------------[TMR T34 D504]-------|
-|   STATE_POOL    POOL_FLOW_SWITCH_INSTALLED  FLOW_POOL  FLOW_PUMP     PIPE_LOSS_POOL FLOW_LOSS  |
+|                                                X25         M160                   T34             |
+|---[= D102 K3]----------[= D521 K1]-------------|/|---------| |---------------[TMR T34 D504]-------|
+|   STATE_POOL    POOL_FLOW_SWITCH_INSTALLED  FLOW_POOL  WATER_MOVING     PIPE_LOSS_POOL FLOW_LOSS  |
 ```
 
-`[D102 = K3] AND [D521 = K1] AND NOT X25 AND X24`
+`[D102 = K3] AND [D521 = K1] AND NOT X25 AND M160`
 
 - → TMR T34 D504
 
@@ -2480,11 +2589,11 @@ TMR T33 D503
 LD= D102 K3
 AND= D521 K1
 ANI X25
-AND X24
+AND M160
 TMR T34 D504
 ```
 
-### Rung 120 — fault 11: Pool pipe no flow
+### Rung 123 — fault 11: Pool pipe no flow
 
 ```text
 |         T33           M157                                       M211    |
@@ -2506,7 +2615,7 @@ OR T34
 SET M211
 ```
 
-### Rung 121 — fault 11: condition still present
+### Rung 124 — fault 11: condition still present
 
 ```text
 |         T33                                                  M251        |
@@ -2527,7 +2636,7 @@ OR T34
 OUT M251
 ```
 
-### Rung 122 — fault 11: cleared by reset
+### Rung 125 — fault 11: cleared by reset
 
 ```text
 |      M20            M251                                         M211    |
@@ -2545,7 +2654,7 @@ ANI M251
 RST M211
 ```
 
-### Rung 123 — pool: zone fault latched
+### Rung 126 — pool: zone fault latched
 
 ```text
 |     M211                                                     M127        |
@@ -2562,7 +2671,7 @@ LD M211
 OUT M127
 ```
 
-### Rung 124 — pool: request allowed now
+### Rung 127 — pool: request allowed now
 
 ```text
 |    M120     M0       M4          M141            M127             M124     |
@@ -2583,18 +2692,21 @@ ANI M127
 OUT M124
 ```
 
-### Rung 125 — pool: flow proof
+### Rung 128 — pool: flow proof
 
 ```text
-|                                  X25                            M122     |
-|-+--------[= D521 K1]-------------| |----+-----------------------( )------|
-| | POOL_FLOW_SWITCH_INSTALLED  FLOW_POOL |                    PROOF_POOL  |
-| |                                X24    |                                |
-| +--------[= D521 K0]-------------| |----+                                |
-|   POOL_FLOW_SWITCH_INSTALLED  FLOW_PUMP                                  |
+|                                  X25                                           M122     |
+|-+--------[= D521 K1]-------------| |-----------------------------------+-------( )------|
+| | POOL_FLOW_SWITCH_INSTALLED  FLOW_POOL                                |    PROOF_POOL  |
+| |                                                            X24       |                |
+| +--------[= D521 K0]-----------------[= D522 K1]-------------| |-------+                |
+| | POOL_FLOW_SWITCH_INSTALLED  PUMP_FLOW_SWITCH_INSTALLED  FLOW_PUMP    |                |
+| |                                                             M154     |                |
+| +--------[= D521 K0]-----------------[= D522 K0]--------------| |------+                |
+|   POOL_FLOW_SWITCH_INSTALLED  PUMP_FLOW_SWITCH_INSTALLED  PUMP_RUNNING                  |
 ```
 
-`([D521 = K1] AND X25) OR ([D521 = K0] AND X24)`
+`([D521 = K1] AND X25) OR ([D521 = K0] AND [D522 = K1] AND X24) OR ([D521 = K0] AND [D522 = K0] AND M154)`
 
 - → OUT M122
 
@@ -2602,12 +2714,17 @@ OUT M124
 LD= D521 K1
 AND X25
 LD= D521 K0
+AND= D522 K1
 AND X24
+ORB
+LD= D521 K0
+AND= D522 K0
+AND M154
 ORB
 OUT M122
 ```
 
-### Rung 126 — pool: IDLE -> OPENING
+### Rung 129 — pool: IDLE -> OPENING
 
 ```text
 |                   M124                                       D102        |
@@ -2625,7 +2742,7 @@ AND M124
 MOV K1 D102
 ```
 
-### Rung 127 — pool: OPENING -> PROVING (valve open, pump running)
+### Rung 130 — pool: OPENING -> PROVING (valve open, pump running)
 
 ```text
 |                      M121           M154                     D102        |
@@ -2644,7 +2761,7 @@ AND M154
 MOV K2 D102
 ```
 
-### Rung 128 — pool: PROVING -> FILLING
+### Rung 131 — pool: PROVING -> FILLING
 
 ```text
 |                    M122                                      D102        |
@@ -2662,7 +2779,7 @@ AND M122
 MOV K3 D102
 ```
 
-### Rung 129 — pool: request gone -> CLOSING
+### Rung 132 — pool: request gone -> CLOSING
 
 ```text
 |                     M124                                     D102        |
@@ -2688,7 +2805,7 @@ ANI M124
 MOV K4 D102
 ```
 
-### Rung 130 — pool: request back while closing
+### Rung 133 — pool: request back while closing
 
 ```text
 |                   M124                                       D102        |
@@ -2706,7 +2823,7 @@ AND M124
 MOV K1 D102
 ```
 
-### Rung 131 — pool: another valve stays open, or pump stopped for the close delay and the contactor really open (or welded fault holds the pool valve open)
+### Rung 134 — pool: another valve stays open, or pump stopped for the close delay and the contactor really open (or welded fault holds the pool valve open)
 
 ```text
 |     M105                                                      M126       |
@@ -2739,7 +2856,7 @@ ORB
 OUT M126
 ```
 
-### Rung 132 — pool: CLOSING -> IDLE
+### Rung 135 — pool: CLOSING -> IDLE
 
 ```text
 |                     M126            M127                     D102        |
@@ -2758,7 +2875,7 @@ ANI M127
 MOV K0 D102
 ```
 
-### Rung 133 — pool: CLOSING -> FAULT
+### Rung 136 — pool: CLOSING -> FAULT
 
 ```text
 |                     M126            M127                     D102        |
@@ -2777,7 +2894,7 @@ AND M127
 MOV K9 D102
 ```
 
-### Rung 134 — pool: fault cleared by reset -> IDLE
+### Rung 137 — pool: fault cleared by reset -> IDLE
 
 ```text
 |                      M127                                    D102        |
@@ -2795,7 +2912,7 @@ ANI M127
 MOV K0 D102
 ```
 
-### Rung 135 — pool: valve command
+### Rung 138 — pool: valve command
 
 ```text
 |                                                               M13        |
@@ -2824,7 +2941,7 @@ OR= D102 K4
 OUT M13
 ```
 
-### Rung 136 — pool: valve-open delay
+### Rung 139 — pool: valve-open delay
 
 ```text
 |       M13                                             T32                |
@@ -2841,7 +2958,7 @@ LD M13
 TMR T32 D501
 ```
 
-### Rung 137 — pool: valve established
+### Rung 140 — pool: valve established
 
 ```text
 |       T32                                                     M121       |
@@ -2858,7 +2975,7 @@ LD T32
 OUT M121
 ```
 
-### Rung 138 — pool: valve established and staying open
+### Rung 141 — pool: valve established and staying open
 
 ```text
 |       M121                                                      M125     |
@@ -2885,7 +3002,7 @@ ANB
 OUT M125
 ```
 
-### Rung 139 — contactor should have closed
+### Rung 142 — contactor should have closed
 
 ```text
 |    M10          X23        X3      X22                    T42               |
@@ -2905,7 +3022,7 @@ ANI X22
 TMR T42 D505
 ```
 
-### Rung 140 — fault 3: Contactor did not close
+### Rung 143 — fault 3: Contactor did not close
 
 ```text
 |     T42                                                          M203    |
@@ -2922,7 +3039,7 @@ LD T42
 SET M203
 ```
 
-### Rung 141 — fault 3: condition still present
+### Rung 144 — fault 3: condition still present
 
 ```text
 |     T42                                                      M243        |
@@ -2939,7 +3056,7 @@ LD T42
 OUT M243
 ```
 
-### Rung 142 — fault 3: cleared by reset
+### Rung 145 — fault 3: cleared by reset
 
 ```text
 |      M20           M243                                          M203    |
@@ -2957,7 +3074,7 @@ ANI M243
 RST M203
 ```
 
-### Rung 143 — contactor closed with coil off (not in MANUAL)
+### Rung 146 — contactor closed with coil off (not in MANUAL)
 
 ```text
 |    M0       M10          X23                                T43          |
@@ -2980,7 +3097,7 @@ AND X23
 TMR T43 D506
 ```
 
-### Rung 144 — fault 4: Contactor welded
+### Rung 147 — fault 4: Contactor welded
 
 ```text
 |   T43                                                            M204    |
@@ -2997,7 +3114,7 @@ LD T43
 SET M204
 ```
 
-### Rung 145 — fault 4: condition still present
+### Rung 148 — fault 4: condition still present
 
 ```text
 |   T43                                                        M244        |
@@ -3014,7 +3131,7 @@ LD T43
 OUT M244
 ```
 
-### Rung 146 — fault 4: cleared by reset
+### Rung 149 — fault 4: cleared by reset
 
 ```text
 |      M20           M244                                          M204    |
@@ -3032,7 +3149,7 @@ ANI M244
 RST M204
 ```
 
-### Rung 147 — faults that block the pump (codes 1–6)
+### Rung 150 — faults that block the pump (codes 1–6)
 
 ```text
 |    M201                                                         M24      |
@@ -3069,7 +3186,7 @@ OR M206
 OUT M24
 ```
 
-### Rung 148 — pump needed: a zone proving/filling, or opening with its valve established
+### Rung 151 — pump needed: a zone proving/filling, or opening with its valve established
 
 ```text
 |                                                                  M150    |
@@ -3141,7 +3258,7 @@ ORB
 OUT M150
 ```
 
-### Rung 149 — power-up: no recent starts
+### Rung 152 — power-up: no recent starts
 
 ```text
 |    M8002                                                     D130        |
@@ -3203,7 +3320,7 @@ MOV K60 D138
 MOV K60 D139
 ```
 
-### Rung 150 — age start #1
+### Rung 153 — age start #1
 
 ```text
 |    M8014                                                       D130      |
@@ -3221,7 +3338,7 @@ AND< D130 K60
 INC D130
 ```
 
-### Rung 151 — age start #2
+### Rung 154 — age start #2
 
 ```text
 |    M8014                                                       D131      |
@@ -3239,7 +3356,7 @@ AND< D131 K60
 INC D131
 ```
 
-### Rung 152 — age start #3
+### Rung 155 — age start #3
 
 ```text
 |    M8014                                                       D132      |
@@ -3257,7 +3374,7 @@ AND< D132 K60
 INC D132
 ```
 
-### Rung 153 — age start #4
+### Rung 156 — age start #4
 
 ```text
 |    M8014                                                       D133      |
@@ -3275,7 +3392,7 @@ AND< D133 K60
 INC D133
 ```
 
-### Rung 154 — age start #5
+### Rung 157 — age start #5
 
 ```text
 |    M8014                                                       D134      |
@@ -3293,7 +3410,7 @@ AND< D134 K60
 INC D134
 ```
 
-### Rung 155 — age start #6
+### Rung 158 — age start #6
 
 ```text
 |    M8014                                                       D135      |
@@ -3311,7 +3428,7 @@ AND< D135 K60
 INC D135
 ```
 
-### Rung 156 — age start #7
+### Rung 159 — age start #7
 
 ```text
 |    M8014                                                       D136      |
@@ -3329,7 +3446,7 @@ AND< D136 K60
 INC D136
 ```
 
-### Rung 157 — age start #8
+### Rung 160 — age start #8
 
 ```text
 |    M8014                                                       D137      |
@@ -3347,7 +3464,7 @@ AND< D137 K60
 INC D137
 ```
 
-### Rung 158 — age start #9
+### Rung 161 — age start #9
 
 ```text
 |    M8014                                                       D138      |
@@ -3365,7 +3482,7 @@ AND< D138 K60
 INC D138
 ```
 
-### Rung 159 — age start #10
+### Rung 162 — age start #10
 
 ```text
 |    M8014                                                       D139      |
@@ -3383,7 +3500,7 @@ AND< D139 K60
 INC D139
 ```
 
-### Rung 160 — count starts in the last hour
+### Rung 163 — count starts in the last hour
 
 ```text
 |  M8000                                                       D140        |
@@ -3400,7 +3517,7 @@ LD M8000
 MOV K0 D140
 ```
 
-### Rung 161 — start #1 within the hour
+### Rung 164 — start #1 within the hour
 
 ```text
 |                                                              D140        |
@@ -3417,7 +3534,7 @@ LD< D130 K60
 INC D140
 ```
 
-### Rung 162 — start #2 within the hour
+### Rung 165 — start #2 within the hour
 
 ```text
 |                                                              D140        |
@@ -3434,7 +3551,7 @@ LD< D131 K60
 INC D140
 ```
 
-### Rung 163 — start #3 within the hour
+### Rung 166 — start #3 within the hour
 
 ```text
 |                                                              D140        |
@@ -3451,7 +3568,7 @@ LD< D132 K60
 INC D140
 ```
 
-### Rung 164 — start #4 within the hour
+### Rung 167 — start #4 within the hour
 
 ```text
 |                                                              D140        |
@@ -3468,7 +3585,7 @@ LD< D133 K60
 INC D140
 ```
 
-### Rung 165 — start #5 within the hour
+### Rung 168 — start #5 within the hour
 
 ```text
 |                                                              D140        |
@@ -3485,7 +3602,7 @@ LD< D134 K60
 INC D140
 ```
 
-### Rung 166 — start #6 within the hour
+### Rung 169 — start #6 within the hour
 
 ```text
 |                                                              D140        |
@@ -3502,7 +3619,7 @@ LD< D135 K60
 INC D140
 ```
 
-### Rung 167 — start #7 within the hour
+### Rung 170 — start #7 within the hour
 
 ```text
 |                                                              D140        |
@@ -3519,7 +3636,7 @@ LD< D136 K60
 INC D140
 ```
 
-### Rung 168 — start #8 within the hour
+### Rung 171 — start #8 within the hour
 
 ```text
 |                                                              D140        |
@@ -3536,7 +3653,7 @@ LD< D137 K60
 INC D140
 ```
 
-### Rung 169 — start #9 within the hour
+### Rung 172 — start #9 within the hour
 
 ```text
 |                                                              D140        |
@@ -3553,7 +3670,7 @@ LD< D138 K60
 INC D140
 ```
 
-### Rung 170 — start #10 within the hour
+### Rung 173 — start #10 within the hour
 
 ```text
 |                                                              D140        |
@@ -3570,7 +3687,7 @@ LD< D139 K60
 INC D140
 ```
 
-### Rung 171 — starts per hour below the limit
+### Rung 174 — starts per hour below the limit
 
 ```text
 |                                                                 M159     |
@@ -3587,7 +3704,7 @@ LD< D140 D509
 OUT M159
 ```
 
-### Rung 172 — minimum off timer
+### Rung 175 — minimum off timer
 
 ```text
 |    M10                                                       T41         |
@@ -3604,7 +3721,7 @@ LDI M10
 TMR T41 D508
 ```
 
-### Rung 173 — minimum off time satisfied
+### Rung 176 — minimum off time satisfied
 
 ```text
 |     T41                                                        M155      |
@@ -3625,7 +3742,7 @@ ORI M156
 OUT M155
 ```
 
-### Rung 174 — start permitted
+### Rung 177 — start permitted
 
 ```text
 |   M0         M5          M24         M4         M155        M159          M151    |
@@ -3647,7 +3764,7 @@ AND M159
 OUT M151
 ```
 
-### Rung 175 — pump OFF -> STARTING (record the start)
+### Rung 178 — pump OFF -> STARTING (record the start)
 
 ```text
 |                   M150      M151                         D139            |
@@ -3721,7 +3838,7 @@ SET M156
 MOV K1 D103
 ```
 
-### Rung 176 — pump STARTING -> RUNNING
+### Rung 179 — pump STARTING -> RUNNING
 
 ```text
 |                      X23                                     D103        |
@@ -3739,7 +3856,7 @@ AND X23
 MOV K2 D103
 ```
 
-### Rung 177 — pump stop: no request or not AUTO
+### Rung 180 — pump stop: no request or not AUTO
 
 ```text
 |                      M150                                    D103        |
@@ -3763,7 +3880,7 @@ ANB
 MOV K0 D103
 ```
 
-### Rung 178 — blocking fault -> LOCKOUT
+### Rung 181 — blocking fault -> LOCKOUT
 
 ```text
 |     M24                                                      D103        |
@@ -3781,7 +3898,7 @@ AND<> D103 K9
 MOV K9 D103
 ```
 
-### Rung 179 — LOCKOUT cleared by reset -> OFF
+### Rung 182 — LOCKOUT cleared by reset -> OFF
 
 ```text
 |                    M24                                       D103        |
@@ -3799,79 +3916,85 @@ ANI M24
 MOV K0 D103
 ```
 
-### Rung 180 — pump flow proven
+### Rung 183 — pump flow proven
 
 ```text
-|                    X24                                         M157      |
-|---[= D103 K2]------| |------------------------------------------(S)------|
-|   STATE_PUMP    FLOW_PUMP                                   FLOW_PROVEN  |
+|                     M160                                       M157      |
+|---[= D103 K2]-------| |-----------------------------------------(S)------|
+|   STATE_PUMP    WATER_MOVING                                FLOW_PROVEN  |
 ```
 
-`[D103 = K2] AND X24`
+`[D103 = K2] AND M160`
 
 - → SET M157
 
 ```
 LD= D103 K2
-AND X24
+AND M160
 SET M157
 ```
 
-### Rung 181 — flow proof resets when not running
+### Rung 184 — flow proof resets when not running or when no switch can see the water
 
 ```text
 |                                                                M157      |
-|---[<> D103 K2]--------------------------------------------------(R)------|
-|    STATE_PUMP                                               FLOW_PROVEN  |
+|-+--[<> D103 K2]--+----------------------------------------------(R)------|
+| |   STATE_PUMP   |                                          FLOW_PROVEN  |
+| |    M161        |                                                       |
+| +----|/|---------+                                                       |
+|   FLOW_CHECK                                                             |
 ```
 
-`[D103 <> K2]`
+`[D103 <> K2] OR NOT M161`
 
 - → RST M157
 
 ```
 LD<> D103 K2
+ORI M161
 RST M157
 ```
 
-### Rung 182 — pump flow must appear
+### Rung 185 — pump flow must appear
 
 ```text
-|                    M157                                    T44           |
-|---[= D103 K2]-------|/|------------------------------[TMR T44 D503]------|
-|   STATE_PUMP    FLOW_PROVEN                       FLOW_PROVE FLOW_PROVE  |
+|                    M161        M157                        T44           |
+|---[= D103 K2]------| |----------|/|------------------[TMR T44 D503]------|
+|   STATE_PUMP    FLOW_CHECK  FLOW_PROVEN           FLOW_PROVE FLOW_PROVE  |
 ```
 
-`[D103 = K2] AND NOT M157`
+`[D103 = K2] AND M161 AND NOT M157`
 
 - → TMR T44 D503
 
 ```
 LD= D103 K2
+AND M161
 ANI M157
 TMR T44 D503
 ```
 
-### Rung 183 — pump flow lost
+### Rung 186 — pump flow lost
 
 ```text
-|                    M157         X24                         T45          |
-|---[= D103 K2]-------| |---------|/|-------------------[TMR T45 D504]-----|
-|   STATE_PUMP    FLOW_PROVEN  FLOW_PUMP              FLOW_LOSS FLOW_LOSS  |
+|                    M161        M157          M160                 T45          |
+|---[= D103 K2]------| |----------| |----------|/|------------[TMR T45 D504]-----|
+|   STATE_PUMP    FLOW_CHECK  FLOW_PROVEN  WATER_MOVING     FLOW_LOSS FLOW_LOSS  |
 ```
 
-`[D103 = K2] AND M157 AND NOT X24`
+`[D103 = K2] AND M161 AND M157 AND NOT M160`
 
 - → TMR T45 D504
 
 ```
 LD= D103 K2
+AND M161
 AND M157
-ANI X24
+ANI M160
 TMR T45 D504
 ```
 
-### Rung 184 — dry well: stop and wait
+### Rung 187 — dry well: stop and wait
 
 ```text
 |      T44                                                        M158     |
@@ -3899,7 +4022,7 @@ INC D111
 MOV K3 D103
 ```
 
-### Rung 185 — fault 6: Dry well, lockout after retries
+### Rung 188 — fault 6: Dry well, lockout after retries
 
 ```text
 |    M158                                                          M206    |
@@ -3917,7 +4040,7 @@ AND>= D111 D511
 SET M206
 ```
 
-### Rung 186 — fault 6: condition still present
+### Rung 189 — fault 6: condition still present
 
 ```text
 |  M8000                                                       M246        |
@@ -3934,7 +4057,7 @@ LDI M8000
 OUT M246
 ```
 
-### Rung 187 — fault 6: cleared by reset
+### Rung 190 — fault 6: cleared by reset
 
 ```text
 |      M20           M246                                          M206    |
@@ -3952,7 +4075,7 @@ ANI M246
 RST M206
 ```
 
-### Rung 188 — dry well: too many retries -> LOCKOUT
+### Rung 191 — dry well: too many retries -> LOCKOUT
 
 ```text
 |    M158                                                      D103        |
@@ -3970,7 +4093,7 @@ AND>= D111 D511
 MOV K9 D103
 ```
 
-### Rung 189 — dry-well retry delay
+### Rung 192 — dry-well retry delay
 
 ```text
 |                                                          T46             |
@@ -3987,7 +4110,7 @@ LD= D103 K3
 TMR T46 D510
 ```
 
-### Rung 190 — dry well: retry allowed
+### Rung 193 — dry well: retry allowed
 
 ```text
 |                   T46                                        D103        |
@@ -4005,7 +4128,7 @@ AND T46
 MOV K0 D103
 ```
 
-### Rung 191 — info 20
+### Rung 194 — info 20
 
 ```text
 |                                                               M220       |
@@ -4022,25 +4145,25 @@ LD= D103 K3
 OUT M220
 ```
 
-### Rung 192 — good-run timer
+### Rung 195 — good-run timer
 
 ```text
-|                    X24                                       T47         |
-|---[= D103 K2]------| |---------------------------------[TMR T47 D512]----|
-|   STATE_PUMP    FLOW_PUMP                             GOOD_RUN GOOD_RUN  |
+|                     M160                                     T47         |
+|---[= D103 K2]-------| |--------------------------------[TMR T47 D512]----|
+|   STATE_PUMP    WATER_MOVING                          GOOD_RUN GOOD_RUN  |
 ```
 
-`[D103 = K2] AND X24`
+`[D103 = K2] AND M160`
 
 - → TMR T47 D512
 
 ```
 LD= D103 K2
-AND X24
+AND M160
 TMR T47 D512
 ```
 
-### Rung 193 — good run or reset: clear dry-well count
+### Rung 196 — good run or reset: clear dry-well count
 
 ```text
 |     T47                                                      D111        |
@@ -4061,7 +4184,7 @@ OR M20
 MOV K0 D111
 ```
 
-### Rung 194 — pump command
+### Rung 197 — pump command
 
 ```text
 |                                                                  M153    |
@@ -4084,7 +4207,7 @@ OUT M153
 OUT M10
 ```
 
-### Rung 195 — pump running
+### Rung 198 — pump running
 
 ```text
 |                                                                M154      |
@@ -4101,7 +4224,7 @@ LD= D103 K2
 OUT M154
 ```
 
-### Rung 196 — pump unavailable: zones close and wait
+### Rung 199 — pump unavailable: zones close and wait
 
 ```text
 |                                                               M141       |
@@ -4126,7 +4249,7 @@ OR M24
 OUT M141
 ```
 
-### Rung 197 — pump-off timer
+### Rung 200 — pump-off timer
 
 ```text
 |    M10                                                  T40              |
@@ -4143,7 +4266,7 @@ LDI M10
 TMR T40 D502
 ```
 
-### Rung 198 — pump off for the valve-close delay
+### Rung 201 — pump off for the valve-close delay
 
 ```text
 |    T40                                                    M152           |
@@ -4160,7 +4283,7 @@ LD T40
 OUT M152
 ```
 
-### Rung 199 — hard stop: every state to 0
+### Rung 202 — hard stop: every state to 0
 
 ```text
 |     M4                                                       D100        |
@@ -4192,7 +4315,7 @@ MOV K0 D102
 MOV K0 D103
 ```
 
-### Rung 200 — reset: silence and acknowledge
+### Rung 203 — reset: silence and acknowledge
 
 ```text
 |      M20                                                          M22    |
@@ -4214,7 +4337,7 @@ RST M22
 RST M21
 ```
 
-### Rung 201 — new fault 1: alarm
+### Rung 204 — new fault 1: alarm
 
 ```text
 |   M201                                                            M22    |
@@ -4236,7 +4359,7 @@ SET M22
 SET M21
 ```
 
-### Rung 202 — new fault 2: alarm
+### Rung 205 — new fault 2: alarm
 
 ```text
 |   M202                                                            M22    |
@@ -4258,7 +4381,7 @@ SET M22
 SET M21
 ```
 
-### Rung 203 — new fault 3: alarm
+### Rung 206 — new fault 3: alarm
 
 ```text
 |   M203                                                            M22    |
@@ -4280,7 +4403,7 @@ SET M22
 SET M21
 ```
 
-### Rung 204 — new fault 4: alarm
+### Rung 207 — new fault 4: alarm
 
 ```text
 |   M204                                                            M22    |
@@ -4302,7 +4425,7 @@ SET M22
 SET M21
 ```
 
-### Rung 205 — new fault 5: alarm
+### Rung 208 — new fault 5: alarm
 
 ```text
 |   M205                                                            M22    |
@@ -4324,7 +4447,7 @@ SET M22
 SET M21
 ```
 
-### Rung 206 — new fault 6: alarm
+### Rung 209 — new fault 6: alarm
 
 ```text
 |   M206                                                            M22    |
@@ -4346,7 +4469,7 @@ SET M22
 SET M21
 ```
 
-### Rung 207 — new fault 7: alarm
+### Rung 210 — new fault 7: alarm
 
 ```text
 |   M207                                                            M22    |
@@ -4368,7 +4491,7 @@ SET M22
 SET M21
 ```
 
-### Rung 208 — new fault 8: alarm
+### Rung 211 — new fault 8: alarm
 
 ```text
 |   M208                                                            M22    |
@@ -4390,7 +4513,7 @@ SET M22
 SET M21
 ```
 
-### Rung 209 — new fault 9: alarm
+### Rung 212 — new fault 9: alarm
 
 ```text
 |   M209                                                            M22    |
@@ -4412,7 +4535,7 @@ SET M22
 SET M21
 ```
 
-### Rung 210 — new fault 10: alarm
+### Rung 213 — new fault 10: alarm
 
 ```text
 |    M210                                                           M22    |
@@ -4434,7 +4557,7 @@ SET M22
 SET M21
 ```
 
-### Rung 211 — new fault 11: alarm
+### Rung 214 — new fault 11: alarm
 
 ```text
 |    M211                                                           M22    |
@@ -4456,7 +4579,7 @@ SET M22
 SET M21
 ```
 
-### Rung 212 — any fault
+### Rung 215 — any fault
 
 ```text
 |    M201                                                          M23     |
@@ -4513,7 +4636,7 @@ OR M211
 OUT M23
 ```
 
-### Rung 213 — fault code: none
+### Rung 216 — fault code: none
 
 ```text
 |  M8000                                                       D110        |
@@ -4530,7 +4653,7 @@ LD M8000
 MOV K0 D110
 ```
 
-### Rung 214 — fault code: info 20
+### Rung 217 — fault code: info 20
 
 ```text
 |      M220                                                    D110        |
@@ -4547,7 +4670,7 @@ LD M220
 MOV K20 D110
 ```
 
-### Rung 215 — fault code 11 (lower codes overwrite)
+### Rung 218 — fault code 11 (lower codes overwrite)
 
 ```text
 |    M211                                                      D110        |
@@ -4564,7 +4687,7 @@ LD M211
 MOV K11 D110
 ```
 
-### Rung 216 — fault code 10 (lower codes overwrite)
+### Rung 219 — fault code 10 (lower codes overwrite)
 
 ```text
 |    M210                                                      D110        |
@@ -4581,7 +4704,7 @@ LD M210
 MOV K10 D110
 ```
 
-### Rung 217 — fault code 9 (lower codes overwrite)
+### Rung 220 — fault code 9 (lower codes overwrite)
 
 ```text
 |   M209                                                       D110        |
@@ -4598,7 +4721,7 @@ LD M209
 MOV K9 D110
 ```
 
-### Rung 218 — fault code 8 (lower codes overwrite)
+### Rung 221 — fault code 8 (lower codes overwrite)
 
 ```text
 |   M208                                                       D110        |
@@ -4615,7 +4738,7 @@ LD M208
 MOV K8 D110
 ```
 
-### Rung 219 — fault code 7 (lower codes overwrite)
+### Rung 222 — fault code 7 (lower codes overwrite)
 
 ```text
 |   M207                                                       D110        |
@@ -4632,7 +4755,7 @@ LD M207
 MOV K7 D110
 ```
 
-### Rung 220 — fault code 6 (lower codes overwrite)
+### Rung 223 — fault code 6 (lower codes overwrite)
 
 ```text
 |   M206                                                       D110        |
@@ -4649,7 +4772,7 @@ LD M206
 MOV K6 D110
 ```
 
-### Rung 221 — fault code 5 (lower codes overwrite)
+### Rung 224 — fault code 5 (lower codes overwrite)
 
 ```text
 |   M205                                                       D110        |
@@ -4666,7 +4789,7 @@ LD M205
 MOV K5 D110
 ```
 
-### Rung 222 — fault code 4 (lower codes overwrite)
+### Rung 225 — fault code 4 (lower codes overwrite)
 
 ```text
 |   M204                                                       D110        |
@@ -4683,7 +4806,7 @@ LD M204
 MOV K4 D110
 ```
 
-### Rung 223 — fault code 3 (lower codes overwrite)
+### Rung 226 — fault code 3 (lower codes overwrite)
 
 ```text
 |   M203                                                       D110        |
@@ -4700,7 +4823,7 @@ LD M203
 MOV K3 D110
 ```
 
-### Rung 224 — fault code 2 (lower codes overwrite)
+### Rung 227 — fault code 2 (lower codes overwrite)
 
 ```text
 |   M202                                                       D110        |
@@ -4717,7 +4840,7 @@ LD M202
 MOV K2 D110
 ```
 
-### Rung 225 — fault code 1 (lower codes overwrite)
+### Rung 228 — fault code 1 (lower codes overwrite)
 
 ```text
 |   M201                                                       D110        |
@@ -4734,7 +4857,7 @@ LD M201
 MOV K1 D110
 ```
 
-### Rung 226 — slow blink timer, 4 s period
+### Rung 229 — slow blink timer, 4 s period
 
 ```text
 |   T1                                                           T1        |
@@ -4751,7 +4874,7 @@ LDI T1
 TMR T1 K40
 ```
 
-### Rung 227 — fault light: fast flash unacked, steady acked, slow blink info 20
+### Rung 230 — fault light: fast flash unacked, steady acked, slow blink info 20
 
 ```text
 |      M23      M21    M8013                                         M25   |
@@ -4783,7 +4906,7 @@ ORB
 OUT M25
 ```
 
-### Rung 228 — output: contactor
+### Rung 231 — output: contactor
 
 ```text
 |    M10        M4                                                 Y0      |
@@ -4801,7 +4924,7 @@ ANI M4
 OUT Y0
 ```
 
-### Rung 229 — output: irrigation valve
+### Rung 232 — output: irrigation valve
 
 ```text
 |       M11          M4                                            Y1      |
@@ -4819,7 +4942,7 @@ ANI M4
 OUT Y1
 ```
 
-### Rung 230 — output: home valve
+### Rung 233 — output: home valve
 
 ```text
 |       M12           M4                                           Y2      |
@@ -4837,7 +4960,7 @@ ANI M4
 OUT Y2
 ```
 
-### Rung 231 — output: pool valve (also forced open by a welded contactor)
+### Rung 234 — output: pool valve (also forced open by a welded contactor)
 
 ```text
 |        M13           M4                                          Y3      |
@@ -4861,7 +4984,7 @@ ORB
 OUT Y3
 ```
 
-### Rung 232 — output: buzzer
+### Rung 235 — output: buzzer
 
 ```text
 |   M22                                                              Y4    |
@@ -4878,7 +5001,7 @@ LD M22
 OUT Y4
 ```
 
-### Rung 233 — output: fault light
+### Rung 236 — output: fault light
 
 ```text
 |   M25                                                           Y5       |

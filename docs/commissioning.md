@@ -16,6 +16,8 @@ zone), **D101** (home), **D102** (pool), **D103** (pump), **D110** (fault code),
    - [ ] X1 / X2 selector: Auto gives X1 only, Manual gives X2 only, Off gives neither
    - [ ] X3 mains sense
    - [ ] X5 / X6 floats: **on when the tank needs water**
+   - [ ] X4 home pipe flow switch and X21 irrigation pipe flow switch: work each one by hand
+         if it allows it; otherwise check it at step 7
    - [ ] X7 reset, X20 pool button
    - [ ] X22 overload aux (trip the overload by hand with its test button)
    - [ ] X23 contactor aux (push the contactor in by hand, power off)
@@ -45,14 +47,21 @@ zone), **D101** (home), **D102** (pool), **D103** (pump), **D110** (fault code),
    - set D508 (min off) to 300 (30 s);
    - watch D100/D101 step 1 → 2 → 3 (opening, proving, filling).
 
-   Check that the pump flow switch X24 and the home pipe switch X4 turn on, and that the pump
-   stops **before** the valve closes.
-8. **Both tanks together.** Then satisfy one float: its valve must close without the pump
-   stopping.
+   Check that the tank's own flow switch (X4 home, X21 irrigation) turns on while its valve
+   is open and goes off after the pump stops, and that the pump stops **before** the valve
+   closes.
+8. **Both tanks together.** Let them fill together for at least a minute. If fault **7** or
+   **8** appears although the valves are open, one tank is taking most of the water and the
+   other pipe's flow is too low for its switch. Then satisfy one float: its valve must close
+   without the pump stopping.
 9. **Pool.** Press the pool button: the pool valve opens, then the pump starts. While a tank is
    filling, the pool valve opens first and the tank valve closes about 5 s later, with **no
    pump stop**. Press again: the pump stops, and the valve closes 3 s later.
-10. **Dry well (only if a hand valve can starve the pump safely).** Close it during a fill. The
+
+   **Watch the water during this test.** The pool has no dry-well protection until the pump or
+   pool flow switch is installed. Only the time limit D519 (30 min) ends the run.
+10. **Dry well (only if a hand valve can starve the pump safely).** Close it during a tank
+    fill (not a pool fill: that is not checked yet). The
     pump must stop 5 s after flow is lost (D103 = 3, code 20). Open it again: the pump retries
     after D510 (30 min by default; lower it for the test).
 11. **Valve fault.** If the plumbing allows, fill both tanks and isolate the home branch by
@@ -79,9 +88,17 @@ zone), **D101** (home), **D102** (pool), **D103** (pump), **D110** (fault code),
 | D515 / D516 | Overrun irrigation / home | |
 | D517 / D518 | Fill timeout irrigation / home | |
 | D519 | Pool max run | |
-| D520 / D521 | Irrigation / pool pipe switch installed | |
+| D520 / D521 / D522 | Irrigation / pool / pump flow switch installed (1 / 0 / 0 for now) | |
 
 14. **Power-cycle the PLC** and check the values above were kept. If they reset to defaults,
     the latched register range does not include D500–D549 (see README).
 15. **Floats.** Confirm on site whether the floats are single-level. If one has room below the
     overflow, an overrun time (D515/D516) can make each fill longer.
+
+## Later: adding the pump or pool flow switch
+
+1. Wire the switch: pump discharge to **X24**, pool pipe to **X25**.
+2. Run the pump and check that the input turns on with flow and off without it.
+3. Set **D522 = 1** (pump) or **D521 = 1** (pool).
+4. Repeat step 9, and repeat step 10 with a pool fill: it must now stop as a dry well.
+5. Raise D519 (pool maximum run) if 30 min is too short.

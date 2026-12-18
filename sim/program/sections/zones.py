@@ -40,6 +40,7 @@ ZONES: dict[str, ZoneSpec] = {
 
 D_FLOAT_DEBOUNCE = param_addr("float_debounce")
 D_VALVE_OPEN = param_addr("valve_open_delay")
+D_PUMP_SWITCH = param_addr("pump_flow_switch_installed")
 
 
 def state_is(z: ZoneSpec, *states: int) -> Cond:
@@ -49,10 +50,31 @@ def state_is(z: ZoneSpec, *states: int) -> Cond:
 
 
 def proof_cond(z: ZoneSpec) -> Cond:
+    """Own pipe switch; without one the pump switch; with neither, the pump running is enough."""
     if z.flow_installed_param is None:
         return NO(z.flow_in)
+    no_pipe_switch = Cmp("=", z.flow_installed_param, K(0))
     return any_(all_(Cmp("=", z.flow_installed_param, K(1)), NO(z.flow_in)),
-                all_(Cmp("=", z.flow_installed_param, K(0)), NO(A.FLOW_PUMP)))
+                all_(no_pipe_switch, Cmp("=", D_PUMP_SWITCH, K(1)), NO(A.FLOW_PUMP)),
+                all_(no_pipe_switch, Cmp("=", D_PUMP_SWITCH, K(0)), NO(A.M_PUMP_RUNNING)))
+
+
+def flow_source_rungs() -> list[Rung]:
+    """What counts as "water is moving", and whether any installed switch can see it now."""
+    def installed(z: ZoneSpec) -> list[Cond]:
+        return [] if z.flow_installed_param is None else [Cmp("=", z.flow_installed_param, K(1))]
+    zones = list(ZONES.values())
+    return [
+        rung(any_(all_(Cmp("=", D_PUMP_SWITCH, K(1)), NO(A.FLOW_PUMP)),
+                  *[all_(Cmp("=", D_PUMP_SWITCH, K(0)), *installed(z), NO(z.valve_cmd), NO(z.flow_in))
+                    for z in zones]),
+             Out(A.M_WATER_MOVING),
+             comment="water moving: pump switch if installed, else the pipe switch of an open valve"),
+        rung(any_(Cmp("=", D_PUMP_SWITCH, K(1)),
+                  *[all_(*installed(z), NO(A.M_KEEP[z.name])) for z in zones]),
+             Out(A.M_FLOW_CHECK),
+             comment="dry-well check active: pump switch installed, or an open valve has a pipe switch"),
+    ]
 
 
 def tank_request_rungs(z: ZoneSpec) -> list[Rung]:
@@ -89,8 +111,8 @@ def zone_fault_rungs(z: ZoneSpec) -> list[Rung]:
     rungs = [
         rung(all_(state_is(z, PROVING), has_pipe_switch(z), NC(z.flow_in)),
              Tmr(prove, param_addr("flow_prove")), comment=f"{n}: pipe flow must appear"),
-        rung(all_(state_is(z, FILLING), has_pipe_switch(z), NC(z.flow_in), NO(A.FLOW_PUMP)),
-             Tmr(loss, param_addr("flow_loss")), comment=f"{n}: pipe flow lost while pump delivers"),
+        rung(all_(state_is(z, FILLING), has_pipe_switch(z), NC(z.flow_in), NO(A.M_WATER_MOVING)),
+             Tmr(loss, param_addr("flow_loss")), comment=f"{n}: pipe flow lost while water moves elsewhere"),
         *fault_latch_rungs(z.flow_fault_code,
                            any_(all_(NO(prove), NO(A.M_FLOW_PROVEN)), NO(loss)),
                            any_(NO(prove), NO(loss))),
@@ -152,7 +174,7 @@ def zone_state_rungs(z: ZoneSpec) -> list[Rung]:
 
 
 def zone_rungs() -> list[Rung]:
-    rungs: list[Rung] = []
+    rungs: list[Rung] = flow_source_rungs()
     for n in ("irr", "home"):
         rungs += tank_request_rungs(ZONES[n])
     for z in ZONES.values():

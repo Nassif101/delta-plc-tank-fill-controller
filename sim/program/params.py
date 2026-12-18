@@ -35,9 +35,10 @@ PARAMS: list[Param] = [
     Param("overrun_home", "D516", 0, 0, 60, "min", "Home: keep filling after float is satisfied"),
     Param("fill_timeout_irr", "D517", 180, 5, 1440, "min", "Irrigation: longest allowed fill"),
     Param("fill_timeout_home", "D518", 120, 5, 1440, "min", "Home: longest allowed fill"),
-    Param("pool_max_run", "D519", 120, 5, 1440, "min", "Pool: stops by itself after this long"),
-    Param("irr_flow_switch_installed", "D520", 0, 0, 1, "flag", "1 = irrigation pipe flow switch (X21) installed"),
+    Param("pool_max_run", "D519", 30, 5, 1440, "min", "Pool: stops by itself after this long"),
+    Param("irr_flow_switch_installed", "D520", 1, 0, 1, "flag", "1 = irrigation pipe flow switch (X21) installed"),
     Param("pool_flow_switch_installed", "D521", 0, 0, 1, "flag", "1 = pool pipe flow switch (X25) installed"),
+    Param("pump_flow_switch_installed", "D522", 0, 0, 1, "flag", "1 = pump discharge flow switch (X24) installed"),
 ]
 
 PARAM_INIT_MARK = "D549"

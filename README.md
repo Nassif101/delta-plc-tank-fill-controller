@@ -46,7 +46,7 @@ and pool priority with a hand-over that keeps the pump running.
 - **Off:** orderly stop.
 - **Protection:**
   - dry-well detection with timed retries, then lockout;
-  - a pipe-flow check for each valve, which tells a broken valve apart from an empty well;
+  - a flow check on both tank pipes (see "Flow switches" below for what each one covers);
   - contactor failed-to-close and welded-contact detection;
   - overload;
   - minimum off time and a starts-per-hour limit;
@@ -54,13 +54,40 @@ and pool priority with a hand-over that keeps the pump running.
   - restart only after mains has been stable for a set time;
   - latched faults with a buzzer, a fault light and a numeric fault code.
 
+### Flow switches: what is installed now, and what comes later
+
+The program is set up for flow switches on the **two tank pipes only**. The pump and pool
+switches can be added later without reprogramming: wire the switch, then change its setting.
+
+| Flow switch | Input | Setting | Default |
+|---|---|---|---|
+| Home tank pipe | X4 | always on | installed |
+| Irrigation tank pipe | X21 | D520 | 1 = installed |
+| Pool pipe | X25 | D521 | 0 = later |
+| Pump discharge | X24 | D522 | 0 = later |
+
+Until the pump or pool switch is added:
+
+- **The pool has no dry-well protection.** Nothing can see water flowing to the pool, so a
+  pool fill is limited only by its maximum run time (D519, 30 min by default). **Stay nearby
+  while the pool fills**: a submersible pump can be damaged within minutes of running dry.
+- **The tanks are protected.** No flow for 25 s after the start, or for 5 s during a fill,
+  stops the pump as a dry well.
+- **One tank filling alone:** an empty well and a valve that did not open look the same.
+  Both are reported as a dry well.
+- **Both tanks filling:** if only one pipe has no flow, that tank faults (7 or 8) and the
+  other carries on.
+
+Set D521 or D522 to 1 only after its switch is wired and tested. With D522 = 1, every fill is
+checked at the pump, including the pool. You can then raise D519 again.
+
 ## How this repository works
 
 The program is written **once**, as ladder rungs described in Python (`sim/program/`). From that
 one source:
 
 - the **simulator** (`sim/ladder/engine.py`) runs the rungs scan by scan, the way the PLC does.
-  About 100 scenario tests drive it through a model of the pump, contactor, valves and flow
+  The scenario tests drive it through a model of the pump, contactor, valves and flow
   switches (`sim/plant.py`), and check on every scan that the pump never runs with every valve
   closed;
 - the **exporters** print the same rungs as:
@@ -131,7 +158,7 @@ register map.
 The simulator follows Delta DVP behaviour as documented, but confirm these points on your PLC
 and firmware (they are also in the commissioning checklist):
 
-- [ ] Expansion I/O addresses start at **X20/Y20** (pool button X20, pump flow switch X24, pool flow switch X25).
+- [ ] Expansion I/O addresses start at **X20/Y20** (pool button X20, irrigation flow switch X21).
 - [ ] **M8013** is a 1 s clock pulse and **M8014** a 1 min clock pulse.
 - [ ] Compare contacts (`LD=`, `AND>=`, `OR<>` …) on D and T operands are accepted by the DVP-SS2.
 - [ ] **D500–D549 are retentive** (latched) by default. If not, set the latched range to include
@@ -156,6 +183,8 @@ later change.
 - **No debounce on the "selector both on" fault (5).** A selector that briefly closes both
   contacts while turning (make-before-break) would sound the buzzer on every mode change.
   The usual break-before-make selector is fine.
+- **The pool has no dry-well protection yet.** It is limited by time only (D519, 30 min)
+  until the pump or pool flow switch is installed. See "Flow switches" above.
 - **One stuck valve reads as a dry well.** With only one zone open, a valve that never opens
   starves the pump, so it shows as a dry well (info 20, then fault 6) rather than a valve
   fault. With two zones open, the pipe flow switch identifies the bad valve (faults 7/8/11).
@@ -166,7 +195,7 @@ later change.
   catch a valve closing under a running pump.
 - **The ST version has never been compiled.** No IEC compiler (CODESYS, ISPSoft, MATIEC)
   has been run on `plc/program.st` yet. Expect to fix small dialect issues on first import.
-  For example, rung 186's `NOT TRUE` may draw a constant-expression warning.
+  For example, `Fault6Present := NOT TRUE;` may draw a constant-expression warning.
 - **ST timers can end one scan later than the Delta.** A standard IEC `TON` reports ET = 0
   on the scan it is enabled, so every timer finishes up to one scan (one cycle time) after
   the Delta TMR would. The scenario tests pass with this.
@@ -183,4 +212,5 @@ later change.
   starts-per-hour ageing would then never advance.
 - **Delta details are not yet verified on hardware:** see "Verify on the real PLC" above,
   plus ST support on the SS2. Also: the DVP-16SP expansion is needed for X20–X25 (pool
-  button, overload and contactor auxiliaries, pump and pool flow switches).
+  button, irrigation flow switch, overload and contactor auxiliaries, and later the pump and
+  pool flow switches).

@@ -34,11 +34,11 @@ FLOAT_IRR = _a("X5", "FLOAT_IRR", "Float switch, irrigation tank. 1 = needs fill
 FLOAT_HOME = _a("X6", "FLOAT_HOME", "Float switch, home tank. 1 = needs filling", "input")
 RESET = _a("X7", "RESET", "Reset push button, NO. 1 = pressed", "input")
 POOL_BTN = _a("X20", "POOL_BTN", "Pool fill push button, NO. 1 = pressed", "input")
-FLOW_IRR = _a("X21", "FLOW_IRR", "Flow switch, irrigation tank pipe (not installed yet). 1 = flowing", "input")
+FLOW_IRR = _a("X21", "FLOW_IRR", "Flow switch, irrigation tank pipe. 1 = water flowing to irrigation tank", "input")
 OVERLOAD = _a("X22", "OVERLOAD", "Thermal overload auxiliary, NO. 1 = overload tripped", "input")
 CONTACTOR_AUX = _a("X23", "CONTACTOR_AUX", "Contactor auxiliary, NO. 1 = contactor closed", "input")
-FLOW_PUMP = _a("X24", "FLOW_PUMP", "Flow switch, pump discharge. 1 = pump delivering water", "input")
-FLOW_POOL = _a("X25", "FLOW_POOL", "Flow switch, pool pipe. 1 = water flowing to pool", "input")
+FLOW_PUMP = _a("X24", "FLOW_PUMP", "Flow switch, pump discharge (later: not installed yet, D522 = 0). 1 = pump delivering water", "input")
+FLOW_POOL = _a("X25", "FLOW_POOL", "Flow switch, pool pipe (later: not installed yet, D521 = 0). 1 = water flowing to pool", "input")
 
 # ---- physical outputs -------------------------------------------------------
 CONTACTOR = _a("Y0", "CONTACTOR", "Contactor coil relay. 1 = pump on", "output")
@@ -173,3 +173,5 @@ T_PIPE_PROVE = {z: _zone_t(z, 3, "PIPE_PROVE", "pipe flow prove timer (D503)") f
 T_PIPE_LOSS = {z: _zone_t(z, 4, "PIPE_LOSS", "pipe flow loss timer (D504)") for z in ZONE_INDEX}
 M_POOL_PRESS = _a("M142", "M_POOL_PRESS", "Pool button pressed in AUTO (one scan)", "zone")
 M_POOL_PRESS_OFF = _a("M143", "M_POOL_PRESS_OFF", "Pool button pressed while pool running (one scan)", "zone")
+M_WATER_MOVING = _a("M160", "M_WATER_MOVING", "Flow seen: pump switch if installed, else an open valve's pipe switch", "pump")
+M_FLOW_CHECK = _a("M161", "M_FLOW_CHECK", "An installed flow switch can see the water now: dry-well check active", "pump")

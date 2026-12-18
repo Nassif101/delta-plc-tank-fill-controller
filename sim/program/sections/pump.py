@@ -65,11 +65,12 @@ def start_permit_rungs() -> list[Rung]:
 
 def dry_well_rungs() -> list[Rung]:
     return [
-        rung(all_(pump_is(RUNNING), NO(A.FLOW_PUMP)), Set(A.M_FLOW_PROVEN), comment="pump flow proven"),
-        rung(Cmp("<>", P, K(RUNNING)), Rst(A.M_FLOW_PROVEN), comment="flow proof resets when not running"),
-        rung(all_(pump_is(RUNNING), NC(A.M_FLOW_PROVEN)), Tmr(A.T_FLOW_PROVE, param_addr("flow_prove")),
+        rung(all_(pump_is(RUNNING), NO(A.M_WATER_MOVING)), Set(A.M_FLOW_PROVEN), comment="pump flow proven"),
+        rung(any_(Cmp("<>", P, K(RUNNING)), NC(A.M_FLOW_CHECK)), Rst(A.M_FLOW_PROVEN),
+             comment="flow proof resets when not running or when no switch can see the water"),
+        rung(all_(pump_is(RUNNING), NO(A.M_FLOW_CHECK), NC(A.M_FLOW_PROVEN)), Tmr(A.T_FLOW_PROVE, param_addr("flow_prove")),
              comment="pump flow must appear"),
-        rung(all_(pump_is(RUNNING), NO(A.M_FLOW_PROVEN), NC(A.FLOW_PUMP)),
+        rung(all_(pump_is(RUNNING), NO(A.M_FLOW_CHECK), NO(A.M_FLOW_PROVEN), NC(A.M_WATER_MOVING)),
              Tmr(A.T_FLOW_LOSS, param_addr("flow_loss")), comment="pump flow lost"),
         rung(any_(NO(A.T_FLOW_PROVE), NO(A.T_FLOW_LOSS)), Out(A.M_DRY_EVENT), Inc(A.DRY_RETRIES),
              Mov(K(DRY_WAIT), P), comment="dry well: stop and wait"),
@@ -81,7 +82,7 @@ def dry_well_rungs() -> list[Rung]:
         rung(pump_is(DRY_WAIT), Tmr(A.T_DRY_WAIT, param_addr("dry_retry_delay")), comment="dry-well retry delay"),
         rung(all_(pump_is(DRY_WAIT), NO(A.T_DRY_WAIT)), Mov(K(PUMP_OFF), P), comment="dry well: retry allowed"),
         rung(pump_is(DRY_WAIT), Out(A.M_INFO_DRY_WAIT), comment="info 20"),
-        rung(all_(pump_is(RUNNING), NO(A.FLOW_PUMP)), Tmr(A.T_GOOD_RUN, param_addr("good_run")),
+        rung(all_(pump_is(RUNNING), NO(A.M_WATER_MOVING)), Tmr(A.T_GOOD_RUN, param_addr("good_run")),
              comment="good-run timer"),
         rung(any_(NO(A.T_GOOD_RUN), NO(A.M_RESET_PULSE)), Mov(K(0), A.DRY_RETRIES),
              comment="good run or reset: clear dry-well count"),

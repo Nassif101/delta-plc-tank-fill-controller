@@ -65,8 +65,8 @@ def test_pool_max_run(make_rig):
     assert rig.zone("pool") == IDLE and not rig.y(Y3) and rig.fault() == 0
 
 
-def test_pool_pipe_fault(make_rig):
-    rig = make_rig(pool_flow_switch_installed=1)  # pool switch configured, not reporting
+def test_pool_pipe_fault(make_rig_with_pump_switch):
+    rig = make_rig_with_pump_switch(pool_flow_switch_installed=1)  # pool switch configured, not reporting
     rig.press("pool_btn")
     t = rig.run_until(lambda r: r.fault() == 11, 40)
     assert 29 <= t <= 31
@@ -134,8 +134,8 @@ def test_pool_press_ignored_outside_auto(make_rig):
             assert not rig.y(Y3) and not rig.y(Y0), mode
 
 
-def test_pool_fault_releases_tanks(make_rig):
-    rig = make_rig(pool_flow_switch_installed=1)  # pool switch configured, not reporting
+def test_pool_fault_releases_tanks(make_rig_with_pump_switch):
+    rig = make_rig_with_pump_switch(pool_flow_switch_installed=1)  # pool switch configured, not reporting
     rig.press("pool_btn")
     rig.run_until(lambda r: r.fault() == 11, 40)
     rig.plant.float_home = True

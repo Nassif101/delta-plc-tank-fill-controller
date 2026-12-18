@@ -20,7 +20,8 @@ class Plant:
     float_home: bool = False
     well_dry: bool = False
     valve_stuck: set = field(default_factory=set)
-    pipe_switches: set = field(default_factory=lambda: {"home"})
+    pipe_switches: set = field(default_factory=lambda: {"home", "irr"})  # wired pipe flow switches
+    pump_switch: bool = False  # pump discharge flow switch (X24) wired
     overload: bool = False
     contactor_welded: bool = False
     contactor_dead: bool = False
@@ -53,7 +54,7 @@ class Plant:
             A.POOL_BTN: self.pool_btn,
             A.OVERLOAD: self.overload,
             A.CONTACTOR_AUX: closed,
-            A.FLOW_PUMP: pumping,
+            A.FLOW_PUMP: pumping and self.pump_switch,
         }
         for zone, x in PIPE_SWITCH.items():
             inputs[x] = pumping and self.valve_open(plc, zone) and zone in self.pipe_switches

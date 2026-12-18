@@ -18,15 +18,15 @@ def test_home_valve_stuck_while_irr_runs(make_rig):
 
 
 def test_irr_pipe_fault_ignored_when_not_installed(make_rig):
-    rig = make_rig()  # D520 = 0, no irrigation pipe switch wired
+    rig = make_rig(plant=Plant(pipe_switches={"home"}), irr_flow_switch_installed=0)
     rig.plant.float_irr = True
     rig.run_until(lambda r: r.zone("irr") == FILLING, 15)
     rig.run(60)
     assert rig.fault() == 0 and rig.zone("irr") == FILLING
 
 
-def test_irr_pipe_fault_when_installed_but_silent(make_rig):
-    rig = make_rig(irr_flow_switch_installed=1)  # switch configured but not wired
+def test_irr_pipe_fault_when_installed_but_silent(make_rig_with_pump_switch):
+    rig = make_rig_with_pump_switch(plant=Plant(pipe_switches={"home"}))  # D520 = 1 but nothing wired to X21
     rig.plant.float_irr = True
     rig.run_until(lambda r: r.zone("irr") == PROVING, 15)
     t = rig.run_until(lambda r: r.fault() == 7, 30)
@@ -47,7 +47,7 @@ def test_pipe_flow_lost_while_filling(make_rig):
     rig = make_rig()
     rig.plant.float_irr = rig.plant.float_home = True
     rig.run_until(lambda r: r.zone("home") == FILLING and r.zone("irr") == FILLING, 15)
-    rig.plant.pipe_switches = set()  # home pipe switch stops reporting flow
+    rig.plant.pipe_switches = {"irr"}  # home pipe switch stops reporting flow
     t = rig.run_until(lambda r: r.fault() == 8, 10)
     assert 4.9 <= t <= 5.3
     rig.run(1)

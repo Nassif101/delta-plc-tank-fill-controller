@@ -80,9 +80,10 @@ power-cycle the PLC to reload every default.
 | D516 | overrun_home | 0 | 0–60 | min | Home: keep filling after float is satisfied |
 | D517 | fill_timeout_irr | 180 | 5–1440 | min | Irrigation: longest allowed fill |
 | D518 | fill_timeout_home | 120 | 5–1440 | min | Home: longest allowed fill |
-| D519 | pool_max_run | 120 | 5–1440 | min | Pool: stops by itself after this long |
-| D520 | irr_flow_switch_installed | 0 | 0–1 | flag | 1 = irrigation pipe flow switch (X21) installed |
+| D519 | pool_max_run | 30 | 5–1440 | min | Pool: stops by itself after this long |
+| D520 | irr_flow_switch_installed | 1 | 0–1 | flag | 1 = irrigation pipe flow switch (X21) installed |
 | D521 | pool_flow_switch_installed | 0 | 0–1 | flag | 1 = pool pipe flow switch (X25) installed |
+| D522 | pump_flow_switch_installed | 0 | 0–1 | flag | 1 = pump discharge flow switch (X24) installed |
 
 ## Every internal address
 
@@ -205,3 +206,5 @@ power-cycle the PLC to reload every default.
 | T34 | T_PIPE_LOSS_POOL | zone | pool: pipe flow loss timer (D504) |
 | M142 | M_POOL_PRESS | zone | Pool button pressed in AUTO (one scan) |
 | M143 | M_POOL_PRESS_OFF | zone | Pool button pressed while pool running (one scan) |
+| M160 | M_WATER_MOVING | pump | Flow seen: pump switch if installed, else an open valve's pipe switch |
+| M161 | M_FLOW_CHECK | pump | An installed flow switch can see the water now: dry-well check active |
