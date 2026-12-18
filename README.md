@@ -136,6 +136,7 @@ DVP-SS2, so `plc/program.il` cannot go in there. On a Mac, use a Windows virtual
      Hold Esc to stop.
    - If the five lines are right, run it again from number 6 for the rest. If it stops, it says why
      and which number to resume from.
+   - Details of each run are written to `tools/wplsoft/type-il.log`.
    - The script is tested against a fake WPLSoft only, so do not skip the comparison in step 4.
 4. Choose **Compiler > Instruction => Ladder** (Ctrl+F10) and compare every rung with
    `plc/ladder.md`. A single wrong contact can disable a protection. Names and comments do not
