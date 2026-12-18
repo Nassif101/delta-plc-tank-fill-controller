@@ -14,9 +14,10 @@ ZONE_STATE = {"irr": A.STATE_IRR, "home": A.STATE_HOME, "pool": A.STATE_POOL}
 
 class Rig:
     def __init__(self, plant: Plant | None = None, params: dict[str, int] | None = None,
-                 program: list[Rung] | None = None):
+                 program: list[Rung] | None = None, plc_factory=None):
         self.plant = plant or Plant()
-        self.plc = Plc(program if program is not None else build_program(), retentive=is_retentive)
+        factory = plc_factory or Plc
+        self.plc = factory(program if program is not None else build_program(), retentive=is_retentive)
         self._pump_no_valve = 0
         self.step()
         for name, value in (params or {}).items():
